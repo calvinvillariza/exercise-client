@@ -1,0 +1,9 @@
+services:
+  client:
+    image: exercise-client-client:prod
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    restart: unless-stopped
