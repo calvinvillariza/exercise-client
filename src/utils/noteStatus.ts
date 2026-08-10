@@ -16,7 +16,7 @@ export interface StatusDisplay {
   detail?: string;
 }
 
-export function getStatusDisplay(note: Note): StatusDisplay {
+export const getStatusDisplay = (note: Note): StatusDisplay => {
   switch (note.status) {
     case "synced":
       return { label: "Saved", color: "green" };
@@ -27,7 +27,13 @@ export function getStatusDisplay(note: Note): StatusDisplay {
     case "saving":
       // Inside this branch, TS knows `note.idempotencyKey` exists —
       // no optional chaining, no runtime check needed.
-      return { label: "Saving...", color: "blue", detail: `key: ${note.idempotencyKey.slice(0, 8)}...` };
+      return {
+        label: note.queuedEdit
+          ? "Saving... (more changes queued)"
+          : "Saving...",
+        color: "blue",
+        detail: `key: ${note.idempotencyKey.slice(0, 8)}...`,
+      };
 
     case "conflict":
       // Same here — `note.serverContent` and `note.serverUpdatedAt` are
@@ -39,19 +45,24 @@ export function getStatusDisplay(note: Note): StatusDisplay {
       };
 
     case "error":
-      return { label: "Failed to save", color: "red", detail: note.errorMessage };
+      return {
+        label: "Failed to save",
+        color: "red",
+        detail: note.errorMessage,
+      };
 
     default:
       // If this line doesn't compile, it means the switch above is no
       // longer exhaustive — TypeScript is telling you a case is missing.
       return assertNever(note);
   }
-}
+};
 
-export function canEdit(note: Note): boolean {
-  // "saving" notes can still technically be edited locally (the edit would
-  // just queue up as the NEXT save) — but conflict/error states should
-  // block further edits until the user resolves them.
+export const canEdit = (note: Note): boolean => {
+  /** "saving" notes can still technically be edited locally (the edit would
+   * just queue up as the NEXT save) — but conflict/error states should
+   * block further edits until the user resolves them.
+   */
   switch (note.status) {
     case "synced":
     case "dirty":
@@ -63,4 +74,4 @@ export function canEdit(note: Note): boolean {
     default:
       return assertNever(note);
   }
-}
+};

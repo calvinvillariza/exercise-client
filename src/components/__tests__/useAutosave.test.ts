@@ -1,0 +1,171 @@
+// src/composables/__tests__/useAutosave.test.ts
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { defineComponent, h } from "vue";
+import { mount } from "@vue/test-utils";
+import { useAutosave, type SaveFn } from "../useAutosave";
+import type { Note } from "../../types/note";
+
+function makeInitialNote(): Note {
+  return {
+    id: "note-1",
+    title: "Original title",
+    content: "Original content",
+    updatedAt: Date.now(),
+    status: "synced",
+    serverVersion: 1,
+  };
+}
+
+function mountAutosave(save: SaveFn) {
+  let api!: ReturnType<typeof useAutosave>;
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        api = useAutosave(makeInitialNote(), save);
+        return () => h("div");
+      },
+    }),
+  );
+  return { wrapper, api: api! };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("useAutosave", () => {
+  it("does not save immediately on edit — waits for the debounce window", async () => {
+    const save = vi.fn<SaveFn>().mockResolvedValue({ serverVersion: 2 });
+    const { api } = mountAutosave(save);
+
+    api.edit("New title", "New content");
+    expect(api.note.value.status).toBe("dirty");
+    expect(save).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(save).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets the debounce timer on rapid successive edits", async () => {
+    const save = vi.fn<SaveFn>().mockResolvedValue({ serverVersion: 2 });
+    const { api } = mountAutosave(save);
+
+    api.edit("v1", "v1");
+    await vi.advanceTimersByTimeAsync(2000);
+    api.edit("v2", "v2");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "v2", content: "v2" }),
+    );
+  });
+
+  it("transitions dirty -> saving -> synced on a successful save with no further edits", async () => {
+    const save = vi.fn<SaveFn>().mockResolvedValue({ serverVersion: 5 });
+    const { api } = mountAutosave(save);
+
+    api.edit("Final title", "Final content");
+    await vi.advanceTimersByTimeAsync(3000);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(api.note.value.status).toBe("synced");
+    if (api.note.value.status === "synced") {
+      expect(api.note.value.serverVersion).toBe(5);
+    }
+  });
+
+  it("queues an edit made WHILE a save is in flight, then saves it immediately once the first save resolves", async () => {
+    let resolveFirstSave!: (result: { serverVersion: number }) => void;
+    const save = vi.fn<SaveFn>().mockImplementation(() => {
+      return new Promise((resolve) => {
+        resolveFirstSave = resolve;
+      });
+    });
+
+    const { api } = mountAutosave(save);
+
+    api.edit("First edit", "First edit content");
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(api.note.value.status).toBe("saving");
+    expect(save).toHaveBeenCalledTimes(1);
+
+    api.edit("Second edit", "Second edit content");
+
+    expect(api.note.value.status).toBe("saving");
+    if (api.note.value.status === "saving") {
+      expect(api.note.value.queuedEdit).toEqual(
+        expect.objectContaining({
+          title: "Second edit",
+          content: "Second edit content",
+        }),
+      );
+    }
+
+    expect(save).toHaveBeenCalledTimes(1);
+
+    resolveFirstSave({ serverVersion: 2 });
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Second edit",
+        content: "Second edit content",
+      }),
+    );
+  });
+
+  it("moves to error state on save failure, and retry() re-attempts the save", async () => {
+    const save = vi
+      .fn<SaveFn>()
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValueOnce({ serverVersion: 9 });
+
+    const { api } = mountAutosave(save);
+
+    api.edit("Retry me", "Retry me content");
+    await vi.advanceTimersByTimeAsync(3000);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(api.note.value.status).toBe("error");
+    if (api.note.value.status === "error") {
+      expect(api.note.value.errorMessage).toBe("network down");
+    }
+
+    api.retry();
+    expect(api.note.value.status).toBe("dirty");
+
+    await vi.advanceTimersByTimeAsync(3000);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(api.note.value.status).toBe("synced");
+  });
+
+  it("clears the pending debounce timer on unmount", async () => {
+    const save = vi.fn<SaveFn>().mockResolvedValue({ serverVersion: 2 });
+    const { wrapper, api } = mountAutosave(save);
+
+    api.edit("About to unmount", "content");
+    wrapper.unmount();
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(save).not.toHaveBeenCalled();
+  });
+});
