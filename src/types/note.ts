@@ -92,6 +92,7 @@ export const markSaving = (note: Note, idempotencyKey: string): Note => {
       `Cannot save a note that isn't dirty (current status: ${note.status})`,
     );
   }
+
   return { ...note, status: "saving", idempotencyKey };
 };
 

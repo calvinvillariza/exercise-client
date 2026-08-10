@@ -30,6 +30,12 @@ const DEBOUNCE_MS = 3000;
 export const useAutosave = (initialNote: Note, save: SaveFn) => {
   const note = ref<Note>(initialNote) as Ref<Note>;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let disposed = false;
+
+  const dispose = () => {
+    disposed = true;
+    clearTimer();
+  };
 
   const clearTimer = () => {
     if (debounceTimer !== null) {
@@ -100,13 +106,6 @@ export const useAutosave = (initialNote: Note, save: SaveFn) => {
 
     note.value = markDirty(note.value, note.value.title, note.value.content);
     scheduleSave();
-  };
-
-  let disposed = false;
-
-  const dispose = () => {
-    disposed = true;
-    clearTimer();
   };
 
   if (getCurrentInstance()) {
