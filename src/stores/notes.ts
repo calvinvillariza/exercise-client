@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { reactive, shallowReactive, computed } from "vue";
 import type { Note, NoteId } from "../types/note";
 import { useAutosave, type SaveFn } from "../composables/useAutosave";
+import type { RemoteUpdate } from "../composables/useRealtimeSync";
 
 export const useNotesStore = defineStore("notes", () => {
   const baseNotes = reactive<Record<NoteId, Note>>({});
@@ -65,6 +66,29 @@ export const useNotesStore = defineStore("notes", () => {
     openEntries.get(id)?.retry();
   };
 
+  const applyRemoteUpdate = (update: RemoteUpdate) => {
+    const autosave = openEntries.get(update.noteId);
+
+    if (autosave) {
+      autosave.applyRemote(
+        update.title,
+        update.content,
+        update.serverVersion,
+        update.serverUpdatedAt,
+      );
+      return;
+    }
+
+    baseNotes[update.noteId] = {
+      id: update.noteId,
+      title: update.title,
+      content: update.content,
+      updatedAt: update.serverUpdatedAt,
+      status: "synced",
+      serverVersion: update.serverVersion,
+    };
+  };
+
   const isOpen = (id: NoteId): boolean => {
     return openEntries.has(id);
   };
@@ -80,6 +104,7 @@ export const useNotesStore = defineStore("notes", () => {
     closeNote,
     editNote,
     retryNote,
+    applyRemoteUpdate,
     isOpen,
     _openCount,
   };

@@ -17,7 +17,10 @@ import {
   resolveAfterSave,
   markError,
   markDirty,
+  markConflict,
+  adoptRemote,
 } from "../types/note";
+import { SaveConflictError } from "./errors";
 
 export interface SaveResult {
   serverVersion: number;
@@ -75,6 +78,17 @@ export const useAutosave = (initialNote: Note, save: SaveFn) => {
     } catch (err) {
       if (disposed) return;
 
+      if (err instanceof SaveConflictError) {
+        note.value = markConflict(
+          note.value,
+          err.serverTitle,
+          err.serverContent,
+          err.serverUpdatedAt,
+          err.serverVersion,
+        );
+        return;
+      }
+
       note.value = markError(
         note.value,
         err instanceof Error ? err.message : "Unknown error",
@@ -108,9 +122,44 @@ export const useAutosave = (initialNote: Note, save: SaveFn) => {
     scheduleSave();
   };
 
+  const applyRemote = (
+    remoteTitle: string,
+    remoteContent: string,
+    serverVersion: number,
+    remoteUpdatedAt: number,
+  ) => {
+    if (disposed) return;
+
+    if (note.value.status === "synced") {
+      note.value = adoptRemote(
+        note.value,
+        remoteTitle,
+        remoteContent,
+        serverVersion,
+        remoteUpdatedAt,
+      );
+      return;
+    }
+
+    note.value = markConflict(
+      note.value,
+      remoteTitle,
+      remoteContent,
+      remoteUpdatedAt,
+      serverVersion,
+    );
+  };
+
   if (getCurrentInstance()) {
     onUnmounted(dispose);
   }
 
-  return { note, edit, retry, dispose, isDisposed: () => disposed };
+  return {
+    note,
+    edit,
+    retry,
+    applyRemote,
+    dispose,
+    isDisposed: () => disposed,
+  };
 };

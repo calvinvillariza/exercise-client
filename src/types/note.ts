@@ -45,6 +45,7 @@ export type Note =
   | (NoteBase & {
       status: "conflict"; // server rejected our save: someone else changed it first
       serverVersion: number;
+      serverTitle: string; // NEW
       serverContent: string; // the competing version — required to resolve anything
       serverUpdatedAt: number;
     })
@@ -109,10 +110,20 @@ export const markSynced = (note: Note, serverVersion: number): Note => {
 
 export const markConflict = (
   note: Note,
+  serverTitle: string,
   serverContent: string,
   serverUpdatedAt: number,
   serverVersion: number,
 ): Note => {
+  const title =
+    note.status === "saving" && note.queuedEdit
+      ? note.queuedEdit.title
+      : note.title;
+  const content =
+    note.status === "saving" && note.queuedEdit
+      ? note.queuedEdit.content
+      : note.content;
+
   return {
     id: note.id,
     title: note.title,
@@ -120,6 +131,7 @@ export const markConflict = (
     updatedAt: note.updatedAt,
     status: "conflict",
     serverVersion,
+    serverTitle,
     serverContent,
     serverUpdatedAt,
   };
@@ -143,6 +155,28 @@ export const markError = (note: Note, errorMessage: string): Note => {
     status: "error",
     serverVersion: note.serverVersion,
     errorMessage,
+  };
+};
+
+export const adoptRemote = (
+  note: Note,
+  remoteTitle: string,
+  remoteContent: string,
+  serverVersion: number,
+  remoteUpdatedAt: number,
+): Note => {
+  if (note.status !== "synced") {
+    throw new Error(
+      `Refusing to silently adopt a remote update over local status "${note.status}" — use markConflict instead.`,
+    );
+  }
+  return {
+    id: note.id,
+    title: remoteTitle,
+    content: remoteContent,
+    updatedAt: remoteUpdatedAt,
+    status: "synced",
+    serverVersion,
   };
 };
 

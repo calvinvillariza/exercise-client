@@ -41,6 +41,7 @@ const notes = ref<Note[]>([
     updatedAt: Date.now(),
     status: "conflict",
     serverVersion: 8,
+    serverTitle: "Project brainstorm (server version)", // NEW
     serverContent: "Someone else's version of this note",
     serverUpdatedAt: Date.now() - 60_000,
   },
@@ -58,7 +59,7 @@ const notes = ref<Note[]>([
 
 <template>
   <main style="max-width: 500px; margin: 2rem auto; font-family: system-ui">
-    <h1>Collab Notes — Milestone 4</h1>
+    <h1>Collab Notes — Milestone 5</h1>
     <p style="color: #666">
       Proving the typed sync-status model end to end: every branch of the
       discriminated union rendering correctly, with no optional chaining or
