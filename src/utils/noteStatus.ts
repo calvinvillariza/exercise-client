@@ -1,11 +1,11 @@
-// src/utils/noteStatus.ts
-//
-// This function reads like plain business logic, but it's actually a
-// compile-time safety net: the `switch` below is EXHAUSTIVE. If you add a
-// new status to the Note union (say, "archived") and forget to add a case
-// here, TypeScript will fail to compile — the `assertNever(note)` call in
-// the default case only type-checks if every other case has already
-// narrowed `note` down to nothing.
+/**
+ * This function reads like plain business logic, but it's actually a
+ * compile-time safety net: the `switch` below is EXHAUSTIVE. If you add a
+ * new status to the Note union (say, "archived") and forget to add a case
+ * here, TypeScript will fail to compile — the `assertNever(note)` call in
+ * the default case only type-checks if every other case has already
+ * narrowed `note` down to nothing.
+ */
 
 import type { Note } from "../types/note";
 import { assertNever } from "../types/note";
