@@ -3,9 +3,11 @@ import { ref } from "vue";
 import type { Note } from "./types/note";
 import { getStatusDisplay, canEdit } from "./utils/noteStatus";
 
-// A handful of sample notes, one in EACH sync state, so you can see every
-// branch of getStatusDisplay() render correctly. In later milestones this
-// will come from the Pinia store instead of being hardcoded here.
+/**
+ * A handful of sample notes, one in EACH sync state, so you can see every
+ * branch of getStatusDisplay() render correctly. In later milestones this
+ * will come from the Pinia store instead of being hardcoded here.
+ * */
 const notes = ref<Note[]>([
   {
     id: "1",
@@ -56,7 +58,7 @@ const notes = ref<Note[]>([
 
 <template>
   <main style="max-width: 500px; margin: 2rem auto; font-family: system-ui">
-    <h1>Collab Notes — Milestone 1</h1>
+    <h1>Collab Notes — Milestone 3</h1>
     <p style="color: #666">
       Proving the typed sync-status model end to end: every branch of the
       discriminated union rendering correctly, with no optional chaining or

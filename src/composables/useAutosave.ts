@@ -9,7 +9,7 @@
  *   - Cleanup: the debounce timer is cleared on unmount.
  */
 
-import { ref, onUnmounted, type Ref } from "vue";
+import { ref, onUnmounted, getCurrentInstance, type Ref } from "vue";
 import type { Note } from "../types/note";
 import {
   queueEdit,
@@ -56,15 +56,19 @@ export const useAutosave = (initialNote: Note, save: SaveFn) => {
 
     try {
       const result = await save(note.value);
+
+      if (disposed) return; // note was closed while this save was in flight
+
       const resolved = resolveAfterSave(note.value, result.serverVersion);
+
       note.value = resolved;
 
       if (resolved.status === "dirty") {
-        // A queued edit was waiting behind this save — save it now,
-        // immediately, without another debounce wait.
         await triggerSave();
       }
     } catch (err) {
+      if (disposed) return;
+
       note.value = markError(
         note.value,
         err instanceof Error ? err.message : "Unknown error",
@@ -73,21 +77,41 @@ export const useAutosave = (initialNote: Note, save: SaveFn) => {
   };
 
   const edit = (newTitle: string, newContent: string) => {
+    if (disposed) {
+      throw new Error(
+        `Cannot edit — this note's autosave has been disposed (was it closed?)`,
+      );
+    }
+
     note.value = queueEdit(note.value, newTitle, newContent);
+
     if (note.value.status === "dirty") {
       scheduleSave();
     }
   };
 
   const retry = () => {
+    /** Silent no-op here (unlike edt()): a User clicking retry right as a
+     * note closes is a plausible race, not a programming error.
+     */
+    if (disposed) return;
+
     if (note.value.status !== "error") return;
+
     note.value = markDirty(note.value, note.value.title, note.value.content);
     scheduleSave();
   };
 
-  onUnmounted(() => {
-    clearTimer();
-  });
+  let disposed = false;
 
-  return { note, edit, retry };
+  const dispose = () => {
+    disposed = true;
+    clearTimer();
+  };
+
+  if (getCurrentInstance()) {
+    onUnmounted(dispose);
+  }
+
+  return { note, edit, retry, dispose, isDisposed: () => disposed };
 };
