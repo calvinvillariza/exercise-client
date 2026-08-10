@@ -1,65 +1,68 @@
 import { defineStore } from "pinia";
-import { reactive, watch } from "vue";
+import { reactive, shallowReactive, computed } from "vue";
 import type { Note, NoteId } from "../types/note";
 import { useAutosave, type SaveFn } from "../composables/useAutosave";
 
-interface OpenNoteEntry {
-  autosave: ReturnType<typeof useAutosave>;
-  stopWatch: () => void;
-}
-
 export const useNotesStore = defineStore("notes", () => {
-  const notes = reactive<Record<NoteId, Note>>({});
-  const openEntries = new Map<NoteId, OpenNoteEntry>();
+  const baseNotes = reactive<Record<NoteId, Note>>({});
+  const openEntries = shallowReactive(
+    new Map<NoteId, ReturnType<typeof useAutosave>>(),
+  );
+
+  const notes = computed<Record<NoteId, Note>>(() => {
+    const merged: Record<NoteId, Note> = { ...baseNotes };
+
+    for (const [id, autosave] of openEntries) {
+      merged[id] = autosave.note.value;
+    }
+
+    return merged;
+  });
 
   const loadNotes = (initial: Note[]) => {
-    for (const n of initial) {
-      notes[n.id] = n;
+    for (const note of initial) {
+      baseNotes[note.id] = note;
     }
   };
 
   const openNote = (id: NoteId, save: SaveFn) => {
     if (openEntries.has(id)) return;
 
-    const current = notes[id];
+    const current = notes.value[id];
+
     if (!current) {
       throw new Error(`Cannot open unknown note: ${id}`);
     }
 
     const autosave = useAutosave(current, save);
 
-    // flush: "sync" is deliberate — see the note below on why.
-    const stopWatch = watch(
-      autosave.note,
-      (updated) => {
-        notes[id] = updated;
-      },
-      { immediate: true, flush: "sync" },
-    );
-
-    openEntries.set(id, { autosave, stopWatch });
+    openEntries.set(id, autosave);
   };
 
   const closeNote = (id: NoteId) => {
-    const entry = openEntries.get(id);
-    if (!entry) return;
-    entry.autosave.dispose();
-    entry.stopWatch();
+    const autosave = openEntries.get(id);
+
+    if (!autosave) return;
+
+    baseNotes[id] = autosave.note.value;
+    autosave.dispose();
     openEntries.delete(id);
   };
 
   const editNote = (id: NoteId, title: string, content: string) => {
-    const entry = openEntries.get(id);
-    if (!entry) {
+    const autosave = openEntries.get(id);
+
+    if (!autosave) {
       throw new Error(
         `Cannot edit note ${id} — it isn't open. Call openNote() first.`,
       );
     }
-    entry.autosave.edit(title, content);
+
+    autosave.edit(title, content);
   };
 
   const retryNote = (id: NoteId) => {
-    openEntries.get(id)?.autosave.retry();
+    openEntries.get(id)?.retry();
   };
 
   const isOpen = (id: NoteId): boolean => {
@@ -67,7 +70,7 @@ export const useNotesStore = defineStore("notes", () => {
   };
 
   const _openCount = (): number => {
-    return openEntries.size; // test-only introspection
+    return openEntries.size;
   };
 
   return {
