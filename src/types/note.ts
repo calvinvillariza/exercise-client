@@ -115,20 +115,16 @@ export const markConflict = (
   serverUpdatedAt: number,
   serverVersion: number,
 ): Note => {
-  const title =
-    note.status === "saving" && note.queuedEdit
-      ? note.queuedEdit.title
-      : note.title;
-  const content =
-    note.status === "saving" && note.queuedEdit
-      ? note.queuedEdit.content
-      : note.content;
+  // Keep the newest local text: an edit queued during the in-flight save
+  // must survive into the conflict state, or it would be silently lost.
+  const local =
+    note.status === "saving" && note.queuedEdit ? note.queuedEdit : note;
 
   return {
     id: note.id,
-    title: note.title,
-    content: note.content,
-    updatedAt: note.updatedAt,
+    title: local.title,
+    content: local.content,
+    updatedAt: local.updatedAt,
     status: "conflict",
     serverVersion,
     serverTitle,

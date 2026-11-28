@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { defineComponent, h } from "vue";
 import { mount } from "@vue/test-utils";
 import { useAutosave, type SaveFn } from "../useAutosave";
+import { SaveConflictError } from "../errors";
 import type { Note } from "../../types/note";
 
 function makeInitialNote(): Note {
@@ -167,5 +168,30 @@ describe("useAutosave", () => {
 
     await vi.advanceTimersByTimeAsync(5000);
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it("keeps an edit queued during an in-flight save when that save hits a conflict", async () => {
+    let rejectSave!: (err: Error) => void;
+    const save = vi.fn<SaveFn>().mockImplementation(
+      () => new Promise((_resolve, reject) => (rejectSave = reject)),
+    );
+    const { api } = mountAutosave(save);
+
+    api.edit("First edit", "First edit content");
+    await vi.advanceTimersByTimeAsync(3000);
+    api.edit("Queued edit", "Queued edit content");
+
+    rejectSave(new SaveConflictError("Server title", "Server content", 5, 123));
+    await vi.advanceTimersByTimeAsync(0);
+
+    const note = api.note.value;
+    expect(note.status).toBe("conflict");
+    if (note.status === "conflict") {
+      expect(note.title).toBe("Queued edit");
+      expect(note.content).toBe("Queued edit content");
+      expect(note.serverTitle).toBe("Server title");
+      expect(note.serverContent).toBe("Server content");
+      expect(note.serverVersion).toBe(5);
+    }
   });
 });
