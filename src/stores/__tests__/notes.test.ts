@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { useNotesStore } from "../notes";
 import type { Note } from "../../types/note";
 import type { SaveFn } from "../../composables/useAutosave";
+import { SaveConflictError } from "../../composables/errors";
 
 function sampleNote(id: string, title: string): Note {
   return {
@@ -110,5 +111,71 @@ describe("useNotesStore", () => {
     store.openNote("a", save);
 
     expect(store._openCount()).toBe(1);
+  });
+
+  it("resolveNote routes a conflict resolution to the open note's autosave", async () => {
+    const store = useNotesStore();
+    store.loadNotes([sampleNote("a", "Note A")]);
+    const save = vi
+      .fn<SaveFn>()
+      .mockRejectedValueOnce(new SaveConflictError("Srv", "Srv content", 4, 99))
+      .mockResolvedValue({ serverVersion: 5 });
+    store.openNote("a", save);
+
+    store.editNote("a", "Mine", "Mine content");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(store.notes["a"].status).toBe("conflict");
+
+    store.resolveNote("a", { kind: "mine" });
+    expect(store.notes["a"].status).toBe("dirty");
+
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: "Mine", serverVersion: 4 }),
+    );
+    expect(store.notes["a"].status).toBe("synced");
+  });
+
+  it("resolveNote on a closed note is a no-op", () => {
+    const store = useNotesStore();
+    store.loadNotes([sampleNote("a", "Note A")]);
+    expect(() => store.resolveNote("a", { kind: "theirs" })).not.toThrow();
+    expect(store.notes["a"].status).toBe("synced");
+  });
+
+  it("createNote adds a dirty v0 note and saves it as a new note (baseVersion 0)", async () => {
+    const store = useNotesStore();
+    const save = vi.fn<SaveFn>().mockResolvedValue({ serverVersion: 1 });
+
+    const id = store.createNote(save, "Fresh", "Fresh content");
+
+    expect(store.isOpen(id)).toBe(true);
+    expect(store.notes[id]).toEqual(
+      expect.objectContaining({ status: "dirty", serverVersion: 0, title: "Fresh" }),
+    );
+
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ id, title: "Fresh", serverVersion: 0 }),
+    );
+    expect(store.notes[id]).toEqual(
+      expect.objectContaining({ status: "synced", serverVersion: 1 }),
+    );
+  });
+
+  it("removeNote drops an open note and cancels its pending save", async () => {
+    const store = useNotesStore();
+    store.loadNotes([sampleNote("a", "Note A")]);
+    const save = vi.fn<SaveFn>().mockResolvedValue({ serverVersion: 2 });
+    store.openNote("a", save);
+    store.editNote("a", "Doomed", "edit");
+
+    store.removeNote("a");
+
+    expect(store.notes["a"]).toBeUndefined();
+    expect(store.isOpen("a")).toBe(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(save).not.toHaveBeenCalled();
   });
 });

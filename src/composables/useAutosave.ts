@@ -19,6 +19,8 @@ import {
   markDirty,
   markConflict,
   adoptRemote,
+  resolveConflict as resolveConflictState,
+  type ConflictResolution,
 } from "../types/note";
 import { SaveConflictError } from "./errors";
 
@@ -150,6 +152,20 @@ export const useAutosave = (initialNote: Note, save: SaveFn) => {
     );
   };
 
+  const resolveConflict = (resolution: ConflictResolution) => {
+    // Silent no-op, like retry(): a double-click or a close racing the
+    // click is plausible user behaviour, not a programming error.
+    if (disposed) return;
+
+    if (note.value.status !== "conflict") return;
+
+    note.value = resolveConflictState(note.value, resolution);
+
+    if (note.value.status === "dirty") {
+      scheduleSave();
+    }
+  };
+
   if (getCurrentInstance()) {
     onUnmounted(dispose);
   }
@@ -159,6 +175,7 @@ export const useAutosave = (initialNote: Note, save: SaveFn) => {
     edit,
     retry,
     applyRemote,
+    resolveConflict,
     dispose,
     isDisposed: () => disposed,
   };

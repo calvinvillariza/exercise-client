@@ -194,4 +194,87 @@ describe("useAutosave", () => {
       expect(note.serverVersion).toBe(5);
     }
   });
+
+  describe("resolveConflict", () => {
+    async function mountInConflict() {
+      let call = 0;
+      const save = vi.fn<SaveFn>().mockImplementation(() => {
+        call++;
+        return call === 1
+          ? Promise.reject(
+              new SaveConflictError("Server title", "Server content", 5, 123),
+            )
+          : Promise.resolve({ serverVersion: 6 });
+      });
+      const mounted = mountAutosave(save);
+      mounted.api.edit("Mine", "Mine content");
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(mounted.api.note.value.status).toBe("conflict");
+      return { ...mounted, save };
+    }
+
+    it("'mine' saves the local text based on the SERVER version, and syncs", async () => {
+      const { api, save } = await mountInConflict();
+
+      api.resolveConflict({ kind: "mine" });
+      expect(api.note.value.status).toBe("dirty");
+
+      await vi.advanceTimersByTimeAsync(3000);
+
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: "Mine", serverVersion: 5 }),
+      );
+      expect(api.note.value).toEqual(
+        expect.objectContaining({ status: "synced", serverVersion: 6 }),
+      );
+    });
+
+    it("'merged' saves the merged text based on the server version", async () => {
+      const { api, save } = await mountInConflict();
+
+      api.resolveConflict({ kind: "merged", title: "M", content: "M content" });
+      await vi.advanceTimersByTimeAsync(3000);
+
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: "M", content: "M content", serverVersion: 5 }),
+      );
+      expect(api.note.value.status).toBe("synced");
+    });
+
+    it("'theirs' adopts the server text without saving", async () => {
+      const { api, save } = await mountInConflict();
+
+      api.resolveConflict({ kind: "theirs" });
+      await vi.advanceTimersByTimeAsync(3000);
+
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(api.note.value).toEqual(
+        expect.objectContaining({
+          status: "synced",
+          title: "Server title",
+          content: "Server content",
+          serverVersion: 5,
+        }),
+      );
+    });
+
+    it("lets the user edit again after resolving", async () => {
+      const { api } = await mountInConflict();
+      api.resolveConflict({ kind: "theirs" });
+      expect(() => api.edit("New", "New content")).not.toThrow();
+      expect(api.note.value.status).toBe("dirty");
+    });
+
+    it("is a silent no-op when the note isn't in conflict, or after dispose", async () => {
+      const save = vi.fn<SaveFn>().mockResolvedValue({ serverVersion: 2 });
+      const { api } = mountAutosave(save);
+
+      api.resolveConflict({ kind: "mine" });
+      expect(api.note.value.status).toBe("synced");
+
+      api.dispose();
+      expect(() => api.resolveConflict({ kind: "mine" })).not.toThrow();
+    });
+  });
 });

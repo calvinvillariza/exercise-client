@@ -108,6 +108,16 @@ export const markSynced = (note: Note, serverVersion: number): Note => {
   };
 };
 
+/**
+ * The newest text the user has typed. While saving, that's the queued edit
+ * (if any), NOT `title`/`content`, which hold what's in flight. Bind inputs
+ * to this, or a re-render mid-save would revert the user's latest keystrokes.
+ */
+export const latestLocalText = (
+  note: Note,
+): { title: string; content: string; updatedAt: number } =>
+  note.status === "saving" && note.queuedEdit ? note.queuedEdit : note;
+
 export const markConflict = (
   note: Note,
   serverTitle: string,
@@ -117,8 +127,7 @@ export const markConflict = (
 ): Note => {
   // Keep the newest local text: an edit queued during the in-flight save
   // must survive into the conflict state, or it would be silently lost.
-  const local =
-    note.status === "saving" && note.queuedEdit ? note.queuedEdit : note;
+  const local = latestLocalText(note);
 
   return {
     id: note.id,
@@ -152,6 +161,68 @@ export const markError = (note: Note, errorMessage: string): Note => {
     serverVersion: note.serverVersion,
     errorMessage,
   };
+};
+
+/**
+ * How the user chose to settle a conflict. "merged" carries the text the
+ * user produced, so a merge can never be submitted without content.
+ */
+export type ConflictResolution =
+  | { kind: "mine" }
+  | { kind: "theirs" }
+  | { kind: "merged"; title: string; content: string };
+
+/**
+ * The ONLY way out of "conflict".
+ *
+ * Every outcome rebases onto the server's version: the user has now SEEN
+ * the competing edit, so the next save is based on it. Keeping the old
+ * serverVersion would make that save stale and conflict again forever.
+ */
+export const resolveConflict = (
+  note: Note,
+  resolution: ConflictResolution,
+): Note => {
+  if (note.status !== "conflict") {
+    throw new Error(
+      `resolveConflict called on a note that isn't in conflict (status: ${note.status})`,
+    );
+  }
+
+  switch (resolution.kind) {
+    case "theirs":
+      return {
+        id: note.id,
+        title: note.serverTitle,
+        content: note.serverContent,
+        updatedAt: note.serverUpdatedAt,
+        status: "synced",
+        serverVersion: note.serverVersion,
+      };
+
+    case "mine":
+      return {
+        id: note.id,
+        title: note.title,
+        content: note.content,
+        updatedAt: Date.now(),
+        status: "dirty",
+        serverVersion: note.serverVersion,
+      };
+
+    case "merged":
+      return {
+        id: note.id,
+        title: resolution.title,
+        content: resolution.content,
+        updatedAt: Date.now(),
+        status: "dirty",
+        serverVersion: note.serverVersion,
+      };
+
+    default:
+      return assertNever(resolution);
+  }
 };
 
 export const adoptRemote = (

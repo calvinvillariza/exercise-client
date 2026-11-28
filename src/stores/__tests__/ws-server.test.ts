@@ -5,6 +5,9 @@
 // WebSocket clients (Node's native global). No mocking of the transport.
 
 import { describe, it, expect, beforeEach } from "vitest";
+import { trackCreatedNotes } from "./serverCleanup";
+
+const track = trackCreatedNotes();
 
 let port;
 
@@ -15,16 +18,30 @@ beforeEach(() => {
 function connect(port) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${port}`);
+    // Record every note this test saves so afterEach can delete it.
+    const send = ws.send.bind(ws);
+    ws.send = (raw) => {
+      const msg = JSON.parse(raw);
+      if (msg.type === "save") track(msg.noteId);
+      send(raw);
+    };
     ws.addEventListener("open", () => resolve(ws));
     ws.addEventListener("error", reject);
   });
 }
 
+// Resolves with the next NOTES message. The same socket also gets a price
+// tick every 500ms (no `type` field) from the server's demo feed — skip those,
+// or a test randomly receives a price instead of the reply it's waiting for.
 function nextMessage(ws) {
   return new Promise((resolve) => {
-    ws.addEventListener("message", (event) => resolve(JSON.parse(event.data)), {
-      once: true,
-    });
+    const onMessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (!msg.type) return;
+      ws.removeEventListener("message", onMessage);
+      resolve(msg);
+    };
+    ws.addEventListener("message", onMessage);
   });
 }
 
@@ -191,7 +208,7 @@ describe("ws-server", () => {
       JSON.stringify({
         type: "save",
         noteId,
-        idempotencyKey: "key-x",
+        idempotencyKey: crypto.randomUUID(),
         title: "From A",
         content: "Hi",
         baseVersion: 0,

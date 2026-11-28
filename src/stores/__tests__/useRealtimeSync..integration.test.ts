@@ -10,6 +10,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { useNotesStore } from "../notes";
 import type { Note } from "../../types/note";
 import { useRealtimeSync } from "../../composables/useRealtimeSync";
+import type { SaveFn } from "../../composables/useAutosave";
+import { trackCreatedNotes } from "./serverCleanup";
+
+const track = trackCreatedNotes();
 
 // let server: ReturnType<typeof startServer>;
 let port: number;
@@ -42,7 +46,11 @@ async function makeClient(port: number) {
   const sync = useRealtimeSync(`ws://localhost:${port}`);
   await sync.waitUntilOpen();
   sync.onRemoteUpdate((update) => store.applyRemoteUpdate(update));
-  return { store, sync };
+  const save: SaveFn = (note) => {
+    track(note.id);
+    return sync.save(note);
+  };
+  return { store, sync: { ...sync, save } };
 }
 
 describe("useRealtimeSync + store integration (real server, real sockets)", () => {
