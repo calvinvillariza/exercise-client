@@ -26,15 +26,32 @@ const LANE_TEXT: Record<Lane, string> = {
 const guess = ref("");
 const output = ref<Line[]>([]);
 const running = ref(false);
-const serverNote = ref<string | null>(null);
+const source = ref<"browser" | "server" | null>(null);
+const serverMs = ref<number | null>(null);
+const error = ref<string | null>(null);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Runs the REAL code in the browser (same rules as Node), then reveals it slowly. */
-const run = async () => {
+/** Shows an observed order step by step, so the sequence is easy to follow. */
+const reveal = async (order: string[]) => {
+  for (const label of order) {
+    const line = LINES.find((l) => l.label === label);
+    if (line) output.value.push(line);
+    await sleep(700);
+  }
+};
+
+const start = (from: "browser" | "server") => {
   running.value = true;
   output.value = [];
+  error.value = null;
+  serverMs.value = null;
+  source.value = from;
+};
 
+/** Runs the REAL code in the browser (same rules as Node). */
+const run = async () => {
+  start("browser");
   const order: string[] = [];
   order.push("1");
   setTimeout(() => order.push("2"), 0);
@@ -42,22 +59,28 @@ const run = async () => {
   order.push("4");
   await sleep(20); // let the timer fire
 
-  for (const label of order) {
-    output.value.push(LINES.find((l) => l.label === label)!);
-    await sleep(700);
-  }
+  await reveal(order);
   running.value = false;
 };
 
+/** Same code, run by Node inside exercise-api. It replies with the order it saw. */
 const runOnServer = async () => {
-  serverNote.value = null;
+  start("server");
   try {
-    const res = await callApi("/api/exercise/event-loop");
-    serverNote.value = res.ok
-      ? "Done. Check the exercise-api terminal: it printed 1, 4, 3, 2."
-      : `Server answered ${res.status}.`;
+    const res = await callApi<{ order?: string[] }>("/api/exercise/event-loop");
+    const order = res.body?.order;
+    if (!res.ok || !Array.isArray(order)) {
+      error.value = res.ok
+        ? "The server ran it but didn't return the order. Restart exercise-api to pick up the latest version."
+        : `Server answered ${res.status}.`;
+      return;
+    }
+    serverMs.value = res.durationMs;
+    await reveal(order);
   } catch (err) {
-    serverNote.value = (err as Error).message;
+    error.value = (err as Error).message;
+  } finally {
+    running.value = false;
   }
 };
 
@@ -94,8 +117,13 @@ const verdict = () => {
           <input v-model="guess" placeholder="e.g. 1234" maxlength="7" size="8" />
         </label>
         <button :disabled="running" @click="run">Run it</button>
-        <button class="ghost" @click="runOnServer">Run on the server</button>
+        <button class="ghost" :disabled="running" @click="runOnServer">Run on the server</button>
       </div>
+
+      <p v-if="source" class="ran-on">
+        <span class="pill info">{{ source === "server" ? "Ran on the server (Node)" : "Ran in your browser" }}</span>
+        <span v-if="serverMs !== null" class="muted">round trip {{ serverMs }} ms. The exercise-api terminal printed the same order.</span>
+      </p>
 
       <ol class="output">
         <li v-for="l in output" :key="l.label" :class="l.lane">
@@ -106,7 +134,7 @@ const verdict = () => {
 
       <p v-if="verdict() === true" class="pill ok">Correct!</p>
       <p v-else-if="verdict() === false" class="pill bad">Not quite. The order is 1, 4, 3, 2.</p>
-      <p v-if="serverNote" class="muted">{{ serverNote }}</p>
+      <p v-if="error" class="error">{{ error }}</p>
     </template>
 
     <template #takeaways>
@@ -129,6 +157,12 @@ const verdict = () => {
 }
 .codeline.hit {
   background: var(--accent-bg);
+}
+.ran-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .output {
   list-style: none;
