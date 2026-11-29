@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * Common layout for every exercise page, so each one reads the same way:
- * what it is (plain English) → try it live → what to notice.
+ * what it is (plain English) → try it live → what to notice → glossary.
  */
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { glossary } from "../glossary";
+import { exercises } from "../exercises";
 
 defineProps<{
   title: string;
@@ -14,9 +15,10 @@ defineProps<{
   endpoints?: string[];
 }>();
 
-// Route name = exercise slug (see router.ts), so each page gets its terms
-// without every view having to pass them in.
+// Route name = exercise slug (see router.ts), so each page gets its icon,
+// summary and glossary without every view passing them in.
 const route = useRoute();
+const meta = computed(() => exercises.find((e) => e.slug === route.name));
 const terms = computed(() =>
   [...(glossary[String(route.name)] ?? [])].sort((a, b) =>
     a.term.localeCompare(b.term),
@@ -26,31 +28,35 @@ const terms = computed(() =>
 
 <template>
   <article class="exercise">
-    <header>
-      <span class="pill info">{{ group }}</span>
-      <h1>{{ title }}</h1>
-      <div v-if="endpoints?.length" class="endpoints">
-        <code v-for="ep in endpoints" :key="ep">{{ ep }}</code>
+    <header class="hero">
+      <div class="hero-icon" aria-hidden="true">{{ meta?.icon }}</div>
+      <div class="hero-text">
+        <span class="pill info">{{ group }}</span>
+        <h1>{{ title }}</h1>
+        <p v-if="meta" class="summary">{{ meta.summary }}</p>
+        <div v-if="endpoints?.length" class="endpoints">
+          <code v-for="ep in endpoints" :key="ep">{{ ep }}</code>
+        </div>
       </div>
     </header>
 
-    <section class="definition">
-      <h2>What is it?</h2>
+    <section class="block definition">
+      <h2><span class="step">01</span> What is it?</h2>
       <slot name="definition" />
     </section>
 
-    <section class="demo">
-      <h2>Try it</h2>
-      <div class="card"><slot name="demo" /></div>
+    <section class="block demo">
+      <h2><span class="step">02</span> Try it <span class="live">● live</span></h2>
+      <slot name="demo" />
     </section>
 
-    <section v-if="$slots.takeaways" class="takeaways">
-      <h2>What to notice</h2>
+    <section v-if="$slots.takeaways" class="block takeaways">
+      <h2><span class="step">03</span> What to notice</h2>
       <slot name="takeaways" />
     </section>
 
     <section v-if="terms.length" class="glossary">
-      <h2>Glossary</h2>
+      <h2><span class="step">Aa</span> Glossary</h2>
       <dl>
         <div v-for="t in terms" :key="t.term" class="term">
           <dt>{{ t.term }}</dt>
@@ -63,59 +69,162 @@ const terms = computed(() =>
 
 <style scoped>
 .exercise {
-  max-width: 820px;
+  max-width: 880px;
+  margin: 0 auto;
 }
-header .pill {
-  margin-bottom: 10px;
+
+/* ── Hero ── */
+.hero {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin-bottom: 28px;
+}
+.hero-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  font-size: 1.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow), inset 0 0 0 4px var(--accent-bg);
+}
+.hero-text {
+  min-width: 0;
+}
+.hero-text .pill {
+  margin-bottom: 8px;
+}
+.summary {
+  font-size: 1.05rem;
+  color: var(--text);
+  margin-bottom: 12px;
 }
 .endpoints {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+}
+.endpoints code {
+  font-size: 0.75rem;
+  background: var(--surface);
+}
+
+/* ── Content blocks ── */
+.block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.step {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.live {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ok);
+  letter-spacing: 0.02em;
+}
+.demo {
+  position: relative;
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow), 0 0 0 4px var(--accent-bg);
 }
 .definition :deep(p),
 .takeaways :deep(li) {
   color: var(--text-h);
-  max-width: 68ch;
+  max-width: 70ch;
 }
-.card {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 18px;
+.definition :deep(strong) {
+  color: var(--accent);
+  font-weight: 600;
 }
 .takeaways :deep(ul) {
-  padding-left: 20px;
+  list-style: none;
+  padding: 0;
   margin: 0;
 }
 .takeaways :deep(li) {
-  margin-bottom: 6px;
+  position: relative;
+  padding-left: 22px;
+  margin-bottom: 8px;
 }
+.takeaways :deep(li)::before {
+  content: "→";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ── Glossary ── */
 .glossary {
   margin-top: 36px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
 }
 .glossary dl {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 10px;
   margin: 0;
 }
 .term {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--code-bg);
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.term:hover {
+  border-color: var(--accent-border);
+  transform: translateY(-1px);
 }
 .term dt {
   font-weight: 600;
   color: var(--text-h);
-  font-size: 0.9rem;
-  margin-bottom: 2px;
+  font-size: 0.875rem;
+  margin-bottom: 3px;
 }
 .term dd {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: 0.83rem;
+  line-height: 1.55;
   color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .hero {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero-icon {
+    width: 52px;
+    height: 52px;
+    font-size: 1.5rem;
+  }
+  .block {
+    padding: 18px 16px;
+  }
 }
 </style>

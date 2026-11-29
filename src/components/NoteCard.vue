@@ -18,11 +18,11 @@ const status = computed(() => getStatusDisplay(props.note));
 
 // StatusDisplay colors are semantic names; "amber" isn't valid CSS.
 const BADGE_COLORS = {
-  gray: "#6b7280",
-  blue: "#2563eb",
-  amber: "#d97706",
-  red: "#dc2626",
-  green: "#16a34a",
+  gray: "var(--text-muted)",
+  blue: "var(--info)",
+  amber: "var(--warn)",
+  red: "var(--bad)",
+  green: "var(--ok)",
 } as const;
 const editable = computed(() => canEdit(props.note));
 
@@ -43,7 +43,7 @@ const onContent = (e: Event) =>
         :disabled="!editable"
         @input="onTitle"
       />
-      <span class="badge" :style="{ backgroundColor: BADGE_COLORS[status.color] }">
+      <span class="badge" :style="{ '--badge': BADGE_COLORS[status.color] }">
         {{ status.label }}
       </span>
       <button
@@ -82,10 +82,15 @@ const onContent = (e: Event) =>
 
 <style scoped>
 .card {
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
   padding: 0.75rem 1rem;
   margin-bottom: 0.75rem;
+  transition: border-color 0.15s;
+}
+.card:focus-within {
+  border-color: var(--accent-border);
 }
 header {
   display: flex;
@@ -99,6 +104,8 @@ header {
   border: none;
   padding: 0.2rem 0;
   background: transparent;
+  color: var(--text-h);
+  box-shadow: none;
 }
 textarea {
   width: 100%;
@@ -110,24 +117,30 @@ textarea {
 .badge {
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
-  color: white;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--badge);
+  background: color-mix(in srgb, var(--badge) 14%, transparent);
   white-space: nowrap;
 }
 .delete {
   border: none;
   background: transparent;
-  color: #999;
+  box-shadow: none;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 0.9rem;
   padding: 0.2rem 0.3rem;
 }
-.delete:hover {
-  color: #dc2626;
+.delete:hover:not(:disabled) {
+  color: var(--bad);
+  background: var(--bad-bg);
+  filter: none;
+  box-shadow: none;
 }
 .detail {
   font-size: 0.8rem;
-  color: #888;
+  color: var(--text-muted);
   margin: 0.25rem 0 0;
 }
 </style>

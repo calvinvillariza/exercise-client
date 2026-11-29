@@ -86,15 +86,17 @@ const submitMerge = () => {
   gap: 0.5rem;
 }
 .sides section {
-  border: 1px solid #f0c36d;
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  background: var(--warn-bg);
+  color: var(--text-h);
+  border-radius: var(--radius-sm);
   padding: 0.5rem;
   font-size: 0.85rem;
 }
 .sides h4 {
   margin: 0 0 0.25rem;
   font-size: 0.75rem;
-  color: #8a6d1f;
+  color: var(--warn);
 }
 .sides p {
   margin: 0.25rem 0 0;

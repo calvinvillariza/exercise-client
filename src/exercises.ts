@@ -4,6 +4,8 @@ export interface Exercise {
   /** URL segment, e.g. "event-loop" → /event-loop */
   slug: string;
   title: string;
+  /** Emoji shown in the menu, Home tiles, and page header. */
+  icon: string;
   /** One-line plain-English summary, shown in the menu tooltip and on Home. */
   summary: string;
   group: "Node.js runtime" | "Performance" | "TypeScript" | "Realtime" | "Security";
@@ -14,6 +16,7 @@ export interface Exercise {
 export const exercises: Exercise[] = [
   {
     slug: "event-loop",
+    icon: "🔁",
     title: "Event Loop",
     summary: "Why sync code runs first, then promises, then timers.",
     group: "Node.js runtime",
@@ -21,6 +24,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "cpu-blocking",
+    icon: "🔥",
     title: "CPU Blocking",
     summary: "One heavy calculation freezes every other request.",
     group: "Node.js runtime",
@@ -28,6 +32,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "file-io",
+    icon: "📄",
     title: "File I/O: Buffer vs Stream",
     summary: "Load a whole file into memory, or pass it through in chunks.",
     group: "Node.js runtime",
@@ -35,6 +40,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "caching",
+    icon: "⚡",
     title: "Caching & Coalescing",
     summary: "Serve repeat reads from memory and merge duplicate DB calls.",
     group: "Performance",
@@ -42,6 +48,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "result-type",
+    icon: "✅",
     title: "Result Type",
     summary: "Return success or failure as a value instead of throwing.",
     group: "TypeScript",
@@ -49,6 +56,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "discriminated-union",
+    icon: "🧩",
     title: "Discriminated Union",
     summary: "Let a status field decide which other fields exist.",
     group: "TypeScript",
@@ -56,6 +64,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "websocket-stream",
+    icon: "📡",
     title: "WebSocket Stream",
     summary: "Server pushes live updates; listeners must be cleaned up.",
     group: "Realtime",
@@ -63,6 +72,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "collab-notes",
+    icon: "📝",
     title: "Collaborative Notes",
     summary: "Several people edit at once without overwriting each other.",
     group: "Realtime",
@@ -70,6 +80,7 @@ export const exercises: Exercise[] = [
   },
   {
     slug: "sso-oidc",
+    icon: "🔐",
     title: "SSO / OIDC Login",
     summary: "Log in through an identity provider, safely, with PKCE.",
     group: "Security",

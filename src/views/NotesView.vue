@@ -200,26 +200,32 @@ const deleteNote = async (id: string) => {
   margin-bottom: 8px;
 }
 .conn {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 10px;
   border-radius: 999px;
-  color: white;
+}
+.conn::before {
+  content: "● ";
 }
 .conn.connecting {
-  background: gray;
+  color: var(--text-muted);
+  background: var(--surface-2);
 }
 .conn.online {
-  background: green;
+  color: var(--ok);
+  background: var(--ok-bg);
 }
 .conn.offline {
-  background: red;
+  color: var(--bad);
+  background: var(--bad-bg);
 }
 .hint {
-  color: #666;
-  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 .error {
-  color: #b00020;
+  color: var(--bad);
 }
 .toolbar {
   display: flex;
@@ -229,6 +235,6 @@ const deleteNote = async (id: string) => {
 }
 .count {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--text-muted);
 }
 </style>

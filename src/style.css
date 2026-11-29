@@ -1,149 +1,289 @@
+/* ───────────── Design tokens ─────────────
+ * Light is the default. Dark applies when the OS prefers it (unless the
+ * user forced light), or when the user forced dark. Theme is chosen via
+ * <html data-theme="light|dark">; no attribute = follow the system.
+ */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
+  --bg: #f7f7fb;
+  --surface: #ffffff;
+  --surface-2: #f1f1f6;
+  --code-bg: #f1f1f6;
+  --border: #e4e4ec;
+  --border-strong: #d2d2de;
+  --text: #5b5b6e;
+  --text-h: #111118;
+  --text-muted: #6c6c80;
+
+  --accent: #6d4aff;
+  --accent-2: #c03fff;
+  --accent-bg: rgba(109, 74, 255, 0.1);
+  --accent-border: rgba(109, 74, 255, 0.35);
+  --accent-text: #ffffff;
+  --gradient: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  /* Buttons carry white text, so their gradient stays dark enough for
+   * ≥ 5:1 contrast in both themes (the decorative --gradient doesn't). */
+  --btn-gradient: linear-gradient(135deg, #6d4aff 0%, #9333ea 100%);
+
   --ok: #15803d;
   --ok-bg: rgba(21, 128, 61, 0.1);
-  --bad: #b00020;
-  --bad-bg: rgba(176, 0, 32, 0.08);
+  --bad: #c81e3a;
+  --bad-bg: rgba(200, 30, 58, 0.09);
   --warn: #b45309;
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --warn-bg: rgba(180, 83, 9, 0.1);
+  --info: #2563eb;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --ring: 0 0 0 3px rgba(109, 74, 255, 0.3);
+  --shadow-sm: 0 1px 2px rgba(17, 17, 24, 0.06);
+  --shadow: 0 1px 2px rgba(17, 17, 24, 0.04), 0 8px 24px -8px rgba(17, 17, 24, 0.12);
+  --shadow-lg: 0 2px 4px rgba(17, 17, 24, 0.04), 0 20px 40px -12px rgba(17, 17, 24, 0.2);
+  --glass: rgba(255, 255, 255, 0.72);
 
-  font: 16px/1.55 var(--sans);
-  color-scheme: light dark;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+
+  --sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  color-scheme: light;
+  font: 15px/1.6 var(--sans);
+  font-feature-settings: "cv11", "ss01";
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* Dark tokens: one copy, applied two ways (system preference / forced). */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
+  :root:not([data-theme="light"]) {
+    --bg: #0b0b10;
+    --surface: #14141c;
+    --surface-2: #1b1b25;
+    --code-bg: #1b1b25;
+    --border: #262633;
+    --border-strong: #353545;
+    --text: #a3a3b8;
+    --text-h: #f4f4f8;
+    --text-muted: #8c8ca3;
+    --accent: #8b6cff;
+    --accent-2: #d36bff;
+    --accent-bg: rgba(139, 108, 255, 0.16);
+    --accent-border: rgba(139, 108, 255, 0.45);
     --ok: #4ade80;
     --ok-bg: rgba(74, 222, 128, 0.12);
-    --bad: #f87171;
-    --bad-bg: rgba(248, 113, 113, 0.12);
+    --bad: #fb7185;
+    --bad-bg: rgba(251, 113, 133, 0.12);
     --warn: #fbbf24;
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    --warn-bg: rgba(251, 191, 36, 0.12);
+    --info: #60a5fa;
+    --ring: 0 0 0 3px rgba(139, 108, 255, 0.4);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 20px 40px -12px rgba(0, 0, 0, 0.7);
+    --glass: rgba(20, 20, 28, 0.72);
+    color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #0b0b10;
+  --surface: #14141c;
+  --surface-2: #1b1b25;
+  --code-bg: #1b1b25;
+  --border: #262633;
+  --border-strong: #353545;
+  --text: #a3a3b8;
+  --text-h: #f4f4f8;
+  --text-muted: #8c8ca3;
+  --accent: #8b6cff;
+  --accent-2: #d36bff;
+  --accent-bg: rgba(139, 108, 255, 0.16);
+  --accent-border: rgba(139, 108, 255, 0.45);
+  --ok: #4ade80;
+  --ok-bg: rgba(74, 222, 128, 0.12);
+  --bad: #fb7185;
+  --bad-bg: rgba(251, 113, 133, 0.12);
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.12);
+  --info: #60a5fa;
+  --ring: 0 0 0 3px rgba(139, 108, 255, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 20px 40px -12px rgba(0, 0, 0, 0.7);
+  --glass: rgba(20, 20, 28, 0.72);
+  color-scheme: dark;
+}
 
+/* ───────────── Base ───────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
   background: var(--bg);
+  transition: background-color 0.2s ease;
+}
+::selection {
+  background: var(--accent-bg);
+  color: var(--text-h);
 }
 
 h1,
 h2,
 h3 {
   color: var(--text-h);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 h1 {
-  font-size: 2rem;
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  letter-spacing: -0.025em;
   margin: 0 0 8px;
 }
 h2 {
-  font-size: 1.2rem;
-  margin: 28px 0 10px;
+  font-size: 1.1rem;
+  margin: 0 0 12px;
+}
+h3 {
+  font-size: 0.95rem;
 }
 p {
   margin: 0 0 10px;
 }
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
 
 code {
   font-family: var(--mono);
-  font-size: 0.88em;
-  padding: 1px 6px;
-  border-radius: 4px;
+  font-size: 0.84em;
+  padding: 2px 6px;
+  border-radius: 6px;
   background: var(--code-bg);
+  border: 1px solid var(--border);
   color: var(--text-h);
 }
 pre {
   font-family: var(--mono);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.65;
   background: var(--code-bg);
+  border: 1px solid var(--border);
   color: var(--text-h);
-  padding: 12px 14px;
-  border-radius: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
   overflow-x: auto;
   margin: 0 0 12px;
 }
+pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}
 
+/* ───────────── Controls ───────────── */
 button {
   font: inherit;
-  font-size: 0.9rem;
-  padding: 7px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent);
-  color: white;
+  font-size: 0.875rem;
+  font-weight: 550;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--btn-gradient);
+  color: var(--accent-text);
   cursor: pointer;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease, background-color 0.15s;
 }
 button:hover:not(:disabled) {
   filter: brightness(1.08);
+  box-shadow: var(--shadow);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 button.ghost {
-  background: transparent;
+  background: var(--surface);
   color: var(--text-h);
-  border-color: var(--border);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+button.ghost:hover:not(:disabled) {
+  filter: none;
+  background: var(--surface-2);
+}
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
 }
 
 input,
 select,
 textarea {
   font: inherit;
-  font-size: 0.9rem;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
+  font-size: 0.875rem;
+  padding: 7px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--text-h);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--accent);
+  padding: 0;
+  box-shadow: none;
+}
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-h);
+  font-size: 0.875rem;
 }
 
-/* Shared bits used by several exercise pages */
+/* ───────────── Shared helpers ───────────── */
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 .error {
   color: var(--bad);
 }
 .muted {
-  color: var(--text);
-  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }
 .pill {
-  display: inline-block;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
   font-weight: 600;
-  padding: 2px 9px;
+  letter-spacing: 0.01em;
+  padding: 3px 10px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 .pill.ok {
   background: var(--ok-bg);
@@ -156,4 +296,19 @@ textarea {
 .pill.info {
   background: var(--accent-bg);
   color: var(--accent);
+}
+
+/* Slim, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
