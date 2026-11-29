@@ -1,8 +1,26 @@
-# Collab Notes
+# Exercise Lab
 
-A small Vue 3 + TypeScript + Pinia app for editing notes with optimistic, debounced autosave — built to explore modeling sync state as a discriminated union so invalid states (e.g. "saving" with no idempotency key) can't be constructed.
+A Vue 3 + TypeScript client with one interactive page per backend exercise in [exercise-api](../exercise-api). Each page explains the concept in plain words, lets you call the real API, and lists what to notice. A left sidebar menu lists the exercises, grouped by topic.
 
-## How it works
+| Page | Route | Exercise |
+| --- | --- | --- |
+| Event Loop | `/event-loop` | sync vs. microtask vs. timer ordering |
+| CPU Blocking | `/cpu-blocking` | a live `/healthz` heartbeat chart that stalls while `cpu-heavy` runs |
+| File I/O | `/file-io` | buffered vs. streamed copy |
+| Caching & Coalescing | `/caching` | cache-aside, request coalescing, invalidation, live TTL view |
+| Result Type | `/result-type` | `Result<T, E>` validation |
+| Discriminated Union | `/discriminated-union` | `Order` narrowing, plus what happens when runtime data breaks the type |
+| WebSocket Stream | `/websocket-stream` | live price broadcast and listener cleanup |
+| Collaborative Notes | `/collab-notes` | optimistic concurrency and conflict resolution (details below) |
+| SSO / OIDC | `/sso-oidc` | authorization code + PKCE flow |
+
+The exercise list ([src/exercises.ts](src/exercises.ts)) drives the menu, the Home cards, and the routes, so adding a page means adding one entry and one view in `src/views/`. Every page uses the [ExercisePage](src/components/ExercisePage.vue) layout: *What is it?*, *Try it*, *What to notice*.
+
+The API is expected at `http://<page hostname>:8686`. Override this with `VITE_API_URL` / `VITE_WS_URL`.
+
+## Collaborative notes
+
+### How it works
 
 - **Sync status as a type** ([src/types/note.ts](src/types/note.ts)): a `Note` is a discriminated union over `status` (`synced` | `dirty` | `saving` | `conflict` | `error`), where each variant carries exactly the fields that state needs (e.g. `saving` requires an `idempotencyKey`, `conflict` requires the server's competing content). Transitions between states go through dedicated functions (`markDirty`, `markSaving`, `resolveAfterSave`, `markConflict`, `markError`, `queueEdit`) rather than direct mutation.
 - **Autosave** ([src/composables/useAutosave.ts](src/composables/useAutosave.ts)): typing updates local state immediately; after 3s of inactivity a save fires. Edits made while a save is in flight are queued rather than lost or overwriting the in-flight request, and a queued edit saves immediately once the in-flight save resolves.

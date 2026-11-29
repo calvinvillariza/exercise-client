@@ -1,202 +1,146 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import type { Note } from "./types/note";
-import { useNotesStore } from "./stores/notes";
-import { useRealtimeSync } from "./composables/useRealtimeSync";
-import NoteCard from "./components/NoteCard.vue";
+import { ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { exercises, type Exercise } from "./exercises";
 
-/**
- * Wires the pieces together: the server's snapshot seeds the store, remote
- * broadcasts flow into store.applyRemoteUpdate, and every note gets an
- * autosave instance that saves through the shared socket.
- *
- * Default URL uses the page's own hostname, so a second device on the LAN
- * reaches the same server. Override with VITE_WS_URL.
- */
-const WS_URL =
-  import.meta.env.VITE_WS_URL ?? `ws://${window.location.hostname}:8686`;
+const groups = exercises.reduce<Record<string, Exercise[]>>((acc, e) => {
+  (acc[e.group] ??= []).push(e);
+  return acc;
+}, {});
 
-type Connection = "connecting" | "online" | "offline";
-
-const store = useNotesStore();
-const sync = useRealtimeSync(WS_URL);
-const connection = ref<Connection>("connecting");
-const loadError = ref<string | null>(null);
-const actionError = ref<string | null>(null);
-// Server-enforced cap; the real value arrives with the snapshot.
-const noteLimit = ref(5);
-
-// Creation order (object key order), NOT updatedAt — sorting by edit time
-// would move the card you're typing in.
-const noteList = computed(() => Object.values(store.notes));
-const atLimit = computed(() => noteList.value.length >= noteLimit.value);
-
-// Any note that appears — from the snapshot, a remote broadcast, or
-// createNote — gets an autosave instance so it can be edited.
+// Mobile: the menu is a drawer; close it after navigating.
+const menuOpen = ref(false);
+const route = useRoute();
 watch(
-  // Joined string so the watcher fires only when the SET of ids changes,
-  // not on every keystroke that recomputes store.notes.
-  () => Object.keys(store.notes).join(","),
-  (joined) => {
-    for (const id of joined ? joined.split(",") : []) {
-      if (!store.isOpen(id)) store.openNote(id, sync.save);
-    }
-  },
-  { immediate: true },
+  () => route.fullPath,
+  () => (menuOpen.value = false),
 );
-
-sync.onRemoteUpdate(store.applyRemoteUpdate);
-sync.onRemoteDelete(store.removeNote);
-sync.onClose(() => {
-  connection.value = "offline";
-});
-
-onMounted(async () => {
-  try {
-    await sync.waitUntilOpen();
-    connection.value = "online";
-
-    const snapshot = await sync.requestSnapshot();
-    noteLimit.value = snapshot.limit;
-    store.loadNotes(
-      snapshot.notes.map(
-        (n): Note => ({
-          id: n.id,
-          title: n.title,
-          content: n.content,
-          updatedAt: n.updatedAt,
-          status: "synced",
-          serverVersion: n.serverVersion,
-        }),
-      ),
-    );
-  } catch {
-    connection.value = "offline";
-    loadError.value = `Could not reach ${WS_URL}. Is exercise-api running?`;
-  }
-});
-
-onUnmounted(() => {
-  for (const id of Object.keys(store.notes)) store.closeNote(id);
-  sync.dispose();
-});
-
-const addNote = () => {
-  // UI guard only; the server enforces the limit for real (and rejects a
-  // create that races past it — that note then shows "Failed to save").
-  if (atLimit.value) return;
-  store.createNote(sync.save);
-};
-
-const deleteNote = async (id: string) => {
-  if (!window.confirm("Delete this note for everyone?")) return;
-
-  actionError.value = null;
-  try {
-    // Server first: if it fails, the note stays rather than silently
-    // reappearing on the next reload.
-    await sync.deleteNote(id);
-    store.removeNote(id);
-  } catch (err) {
-    actionError.value = err instanceof Error ? err.message : "Delete failed.";
-  }
-};
 </script>
 
 <template>
-  <main class="app">
-    <header class="top">
-      <h1>Collab Notes</h1>
-      <span class="conn" :class="connection" data-test="connection">
-        {{ connection }}
-      </span>
+  <div class="shell">
+    <header class="mobile-bar">
+      <button class="ghost" aria-label="Toggle menu" @click="menuOpen = !menuOpen">☰</button>
+      <RouterLink to="/" class="brand">Exercise Lab</RouterLink>
     </header>
 
-    <p class="hint">
-      Open this page in two browsers. Edits autosave after 3 seconds of no
-      typing and appear in the other browser. Edit the same note in both
-      within those 3 seconds to trigger a conflict.
-    </p>
+    <aside class="sidebar" :class="{ open: menuOpen }">
+      <RouterLink to="/" class="brand">Exercise Lab</RouterLink>
+      <nav>
+        <section v-for="(items, group) in groups" :key="group">
+          <h3>{{ group }}</h3>
+          <RouterLink
+            v-for="e in items"
+            :key="e.slug"
+            :to="`/${e.slug}`"
+            :title="e.summary"
+            class="nav-item"
+          >
+            {{ e.title }}
+          </RouterLink>
+        </section>
+      </nav>
+    </aside>
 
-    <p v-if="loadError" class="error">{{ loadError }}</p>
-    <p v-else-if="connection === 'offline'" class="error">
-      Disconnected from the server. Reload the page once it's back.
-    </p>
-
-    <p v-if="actionError" class="error">{{ actionError }}</p>
-
-    <div class="toolbar">
-      <button
-        data-test="add"
-        :disabled="connection !== 'online' || atLimit"
-        @click="addNote"
-      >
-        + New note
-      </button>
-      <span class="count" data-test="count">
-        {{ noteList.length }} / {{ noteLimit }} notes
-        <template v-if="atLimit"> · limit reached, delete one to add more</template>
-      </span>
-    </div>
-
-    <p v-if="connection === 'online' && noteList.length === 0" class="hint">
-      No notes yet.
-    </p>
-
-    <NoteCard
-      v-for="note in noteList"
-      :key="note.id"
-      :note="note"
-      @edit="(title, content) => store.editNote(note.id, title, content)"
-      @retry="store.retryNote(note.id)"
-      @resolve="store.resolveNote(note.id, $event)"
-      @delete="deleteNote(note.id)"
-    />
-  </main>
+    <main class="content">
+      <RouterView />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-.app {
-  max-width: 560px;
-  margin: 2rem auto;
-  padding: 0 16px;
-  font-family: system-ui;
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100svh;
 }
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  padding: 20px 12px;
+  box-sizing: border-box;
+  background: var(--bg);
 }
-.conn {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  color: white;
+.brand {
+  display: block;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--text-h);
+  text-decoration: none;
+  padding: 0 10px 16px;
 }
-.conn.connecting {
-  background: gray;
+h3 {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 16px 10px 6px;
+  color: var(--text);
+  font-weight: 600;
 }
-.conn.online {
-  background: green;
+.nav-item {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--text-h);
+  text-decoration: none;
+  font-size: 0.92rem;
 }
-.conn.offline {
-  background: red;
+.nav-item:hover {
+  background: var(--code-bg);
 }
-.hint {
-  color: #666;
-  font-size: 0.9rem;
+.nav-item.router-link-active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 500;
 }
-.error {
-  color: #b00020;
+.content {
+  min-width: 0;
+  padding: 32px 40px 64px;
 }
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+.mobile-bar {
+  display: none;
 }
-.count {
-  font-size: 0.85rem;
-  color: #666;
+
+@media (max-width: 800px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 20;
+  }
+  .mobile-bar .brand {
+    padding: 0;
+  }
+  .sidebar {
+    position: fixed;
+    top: 49px;
+    left: 0;
+    height: calc(100svh - 49px);
+    width: 260px;
+    z-index: 10;
+    transform: translateX(-100%);
+    transition: transform 0.2s;
+  }
+  .sidebar.open {
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+  .sidebar > .brand {
+    display: none;
+  }
+  .content {
+    padding: 20px 16px 48px;
+  }
 }
 </style>
