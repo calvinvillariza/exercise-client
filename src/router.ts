@@ -1,11 +1,18 @@
 import { createRouter, createWebHistory } from "vue-router";
-import HomeView from "./views/HomeView.vue";
+import PortfolioView from "./views/PortfolioView.vue";
 import { exercises } from "./exercises";
+import { profile } from "./profile";
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", name: "home", component: HomeView },
+    { path: "/", name: "home", component: PortfolioView },
+    {
+      path: "/lab",
+      name: "lab",
+      component: () => import("./views/LabView.vue"),
+      meta: { title: "Exercise Lab" },
+    },
     ...exercises.map((e) => ({
       path: `/${e.slug}`,
       name: e.slug,
@@ -14,9 +21,16 @@ export const router = createRouter({
     })),
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
+  // "Get in touch" is an in-page #contact link; scroll to it smoothly.
+  scrollBehavior(to) {
+    if (to.hash) return { el: to.hash, behavior: "smooth", top: 72 };
+    return { top: 0 };
+  },
 });
 
 router.afterEach((to) => {
   const title = to.meta.title as string | undefined;
-  document.title = title ? `${title} · Exercise Lab` : "Exercise Lab";
+  document.title = title
+    ? `${title} · ${profile.name}`
+    : `${profile.name} · ${profile.role}`;
 });

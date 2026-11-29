@@ -1,6 +1,8 @@
-# Exercise Lab
+# Exercise Lab: portfolio
 
-A Vue 3 + TypeScript client with one interactive page per backend exercise in [exercise-api](../exercise-api). Each page explains the concept in plain words, lets you call the real API, and lists what to notice. A left sidebar menu lists the exercises, grouped by topic.
+A Vue 3 + TypeScript portfolio site. The home page (`/`) is an About me page with a hero, about, skills, projects and contact. The **Exercise Lab** (`/lab`) has one interactive page per backend exercise in [exercise-api](../exercise-api). Each page explains the concept in plain words, lets you call the real API, and lists what to notice. A left sidebar menu lists the exercises, grouped by topic.
+
+All personal content on the portfolio page (name, tagline, about text, skills, projects, links, optional avatar) lives in [src/profile.ts](src/profile.ts). Edit that file, not the layout.
 
 | Page | Route | Exercise |
 | --- | --- | --- |

@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { exercises, type Exercise } from "./exercises";
 import ThemeToggle from "./components/ThemeToggle.vue";
+import { profile } from "./profile";
 
 const groups = exercises.reduce<Record<string, Exercise[]>>((acc, e) => {
   (acc[e.group] ??= []).push(e);
@@ -25,12 +26,18 @@ watch(
     <aside class="sidebar" :class="{ open: menuOpen }">
       <RouterLink to="/" class="brand">
         <span class="logo">λ</span>
-        <span>Exercise Lab</span>
+        <span class="brand-text">
+          <span>{{ profile.name }}</span>
+          <small>{{ profile.role }}</small>
+        </span>
       </RouterLink>
 
       <nav>
         <RouterLink to="/" class="nav-item" exact-active-class="active">
-          <span class="icon">🏠</span> Overview
+          <span class="icon">👋</span> About me
+        </RouterLink>
+        <RouterLink to="/lab" class="nav-item" exact-active-class="active">
+          <span class="icon">🧪</span> Exercise Lab
         </RouterLink>
         <section v-for="(items, group) in groups" :key="group">
           <h3>{{ group }}</h3>
@@ -55,7 +62,12 @@ watch(
       <header class="topbar">
         <button class="ghost menu-btn" aria-label="Toggle menu" @click="menuOpen = !menuOpen">☰</button>
         <nav class="crumbs" aria-label="Breadcrumb">
-          <RouterLink to="/">Exercise Lab</RouterLink>
+          <RouterLink to="/">{{ profile.name }}</RouterLink>
+          <template v-if="route.name === 'lab' || current">
+            <span class="sep">/</span>
+            <RouterLink v-if="current" to="/lab">Exercise Lab</RouterLink>
+            <span v-else class="here">Exercise Lab</span>
+          </template>
           <template v-if="current">
             <span class="sep">/</span>
             <span class="muted-crumb">{{ current.group }}</span>
@@ -104,6 +116,18 @@ watch(
   letter-spacing: -0.02em;
   color: var(--text-h);
   text-decoration: none;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+.brand-text small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0;
 }
 .logo {
   display: grid;
