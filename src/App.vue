@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import { exercises, type Exercise } from "./exercises";
 import ThemeToggle from "./components/ThemeToggle.vue";
 import { profile } from "./profile";
+import { wakeState, wakeSeconds } from "./composables/useApiWake";
 
 const groups = exercises.reduce<Record<string, Exercise[]>>((acc, e) => {
   (acc[e.group] ??= []).push(e);
@@ -77,6 +78,21 @@ watch(
         </nav>
         <ThemeToggle />
       </header>
+
+      <div v-if="wakeState === 'waking'" class="wake-banner" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true" />
+        <span>
+          <strong>Waking up the API…</strong>
+          It runs on Render's free tier, which sleeps when idle. This can take
+          up to a minute.<template v-if="wakeSeconds > 0"> ({{ wakeSeconds }}s)</template>
+        </span>
+      </div>
+      <div v-else-if="wakeState === 'failed'" class="wake-banner failed" role="alert">
+        <span>
+          <strong>The API didn't respond.</strong> The demos need it. Try
+          reloading in a minute.
+        </span>
+      </div>
 
       <main class="content">
         <RouterView v-slot="{ Component }">
@@ -250,6 +266,38 @@ h3 {
   padding: 36px 40px 80px;
 }
 
+/* API wake-up banner */
+.wake-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 40px 0;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--text-h);
+  font-size: 0.875rem;
+}
+.wake-banner.failed {
+  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  background: var(--bad-bg);
+}
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-border);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Page transition */
 .page-enter-active,
 .page-leave-active {
@@ -303,6 +351,9 @@ h3 {
   }
   .content {
     padding: 24px 16px 56px;
+  }
+  .wake-banner {
+    margin: 12px 16px 0;
   }
 }
 </style>

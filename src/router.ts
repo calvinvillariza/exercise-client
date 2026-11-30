@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import PortfolioView from "./views/PortfolioView.vue";
 import { exercises } from "./exercises";
 import { profile } from "./profile";
+import { ensureApiAwake } from "./composables/useApiWake";
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -26,6 +27,16 @@ export const router = createRouter({
     if (to.hash) return { el: to.hash, behavior: "smooth", top: 72 };
     return { top: 0 };
   },
+});
+
+// Pages that talk to exercise-api: hold navigation until the API is awake,
+// so they don't load (and fail) while Render's free tier is spinning it up.
+// If it never answers, navigate anyway and let the page show its error.
+const API_PAGES = new Set<string>(["lab", ...exercises.map((e) => e.slug)]);
+
+router.beforeEach(async (to) => {
+  if (API_PAGES.has(String(to.name))) await ensureApiAwake();
+  return true;
 });
 
 router.afterEach((to) => {
