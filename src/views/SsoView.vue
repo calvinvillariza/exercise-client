@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import ExercisePage from "../components/ExercisePage.vue";
-import { API_URL } from "../config";
+import { API_URL, SSO_ENABLED } from "../config";
 
-// The IdP only accepts the redirect URI registered for this client, which is
-// hard-coded to localhost:8686 in exercise-api. Any other host breaks the flow.
-const onLocalhost = new URL(API_URL).hostname === "localhost";
+const isLocal = new URL(API_URL).hostname === "localhost";
 
 const STEPS = [
   { who: "You → API", what: "Click Log in. The API creates a random state, nonce and PKCE code verifier, and keeps them." },
@@ -48,12 +46,28 @@ const STEPS = [
         </li>
       </ol>
 
-      <p v-if="!onLocalhost" class="error">
-        This demo only works when the API is reached at <code>localhost:8686</code>
-        (the registered redirect URI). Open this app via <code>localhost</code>.
-      </p>
+      <div v-if="!SSO_ENABLED" class="notice" role="note" data-test="sso-disabled-note">
+        <span class="notice-icon" aria-hidden="true">🔒</span>
+        <div>
+          <strong>Why are these buttons disabled?</strong>
+          <p>
+            Logging in needs two more services besides the API: a mock
+            <em>identity provider</em> (IdP) that issues tokens and a
+            <em>resource API</em> that checks them. Those only run on your
+            machine during development and aren't hosted with this site, so
+            <strong>Log in</strong>, <strong>View profile</strong> and
+            <strong>Log out</strong> are turned off here.
+          </p>
+          <p class="muted">
+            To try it, run the client with <code>npm run dev</code> and start
+            exercise-api plus <code>node external/idp-server.js</code> and
+            <code>node external/resource-api-server.js</code>. The steps above
+            explain what each request does.
+          </p>
+        </div>
+      </div>
 
-      <p class="muted">
+      <p v-else-if="isLocal" class="muted">
         First start the two mock services in exercise-api:
         <code>node external/idp-server.js</code> and
         <code>node external/resource-api-server.js</code>.
@@ -62,10 +76,17 @@ const STEPS = [
       <div class="row">
         <!-- A real form POST navigation, since the flow starts with a POST + redirect chain -->
         <form :action="`${API_URL}/api/exercise/login`" method="post" target="_blank">
-          <button type="submit" :disabled="!onLocalhost">Log in (opens a new tab)</button>
+          <button type="submit" :disabled="!SSO_ENABLED" data-test="login">Log in (opens a new tab)</button>
         </form>
-        <a :href="`${API_URL}/api/exercise/profile`" target="_blank" rel="noopener">View profile</a>
-        <a :href="`${API_URL}/api/exercise/logout`" target="_blank" rel="noopener">Log out</a>
+        <template v-if="SSO_ENABLED">
+          <a :href="`${API_URL}/api/exercise/profile`" target="_blank" rel="noopener" data-test="profile">View profile</a>
+          <a :href="`${API_URL}/api/exercise/logout`" target="_blank" rel="noopener" data-test="logout">Log out</a>
+        </template>
+        <!-- Links can't be disabled, so show disabled buttons instead (no href to follow). -->
+        <template v-else>
+          <button class="ghost" disabled data-test="profile">View profile</button>
+          <button class="ghost" disabled data-test="logout">Log out</button>
+        </template>
       </div>
     </template>
 
@@ -120,5 +141,29 @@ a {
 }
 form {
   margin: 0;
+}
+.notice {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  background: var(--warn-bg);
+}
+.notice-icon {
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+.notice strong {
+  color: var(--text-h);
+}
+.notice p {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-h);
+}
+.notice p.muted {
+  color: var(--text-muted);
 }
 </style>

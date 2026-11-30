@@ -18,7 +18,7 @@ All personal content on the portfolio page (name, tagline, about text, skills, p
 
 The exercise list ([src/exercises.ts](src/exercises.ts)) drives the menu, the Home cards, and the routes, so adding a page means adding one entry and one view in `src/views/`. Every page uses the [ExercisePage](src/components/ExercisePage.vue) layout: *What is it?*, *Try it*, *What to notice*.
 
-The API is expected at `http://<page hostname>:8686`. Override this with `VITE_API_URL` / `VITE_WS_URL`.
+**API location.** In development the client calls `http://<page hostname>:8686` (your local exercise-api). Production builds (`npm run build`, and the Docker image) read [.env.production](.env.production), which points at the live API on Render (`https://exercise-api-latest.onrender.com`). Any `VITE_*` variable that isn't set is listed in an `[env]` warning in the browser console at startup, along with the default it uses. To point local dev at Render too, copy the values from [.env.example](.env.example) into `.env.development.local`, which git ignores. Render's free tier sleeps when idle, so the first request after a while can take about 20 s. The SSO demo also needs the mock IdP and resource API, which normally only run locally. Its Log in, View profile and Log out buttons work in `npm run dev`. In any other build they are disabled, with a note explaining why, unless `VITE_SSO_ENABLED=true` (set that only once the IdP is hosted; see exercise-api's README, "Configuration (env)").
 
 ## Collaborative notes
 
