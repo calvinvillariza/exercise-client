@@ -73,4 +73,36 @@ describe("ensureApiAwake", () => {
     await expect(Promise.all([a, b])).resolves.toEqual([true, true]);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
+
+  it("re-checks once the last sign of life is older than 10 minutes", async () => {
+    const fetch = vi.fn(ok);
+    vi.stubGlobal("fetch", fetch);
+    const m = await load();
+    await m.ensureApiAwake();
+    await vi.advanceTimersByTimeAsync(9 * 60_000);
+    await m.ensureApiAwake();
+    expect(fetch).toHaveBeenCalledTimes(1); // still fresh
+
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    await m.ensureApiAwake();
+    expect(fetch).toHaveBeenCalledTimes(2); // stale → pinged again
+  });
+
+  it("any API response keeps it fresh; an unreachable call forces a re-check", async () => {
+    const fetch = vi.fn(ok);
+    vi.stubGlobal("fetch", fetch);
+    const m = await load();
+    await m.ensureApiAwake();
+
+    await vi.advanceTimersByTimeAsync(9 * 60_000);
+    m.markApiAlive(); // e.g. a demo request succeeded
+    await vi.advanceTimersByTimeAsync(9 * 60_000);
+    await m.ensureApiAwake();
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    m.markApiUnreachable(); // e.g. a request failed: API went to sleep
+    expect(m.wakeState.value).toBe("unknown");
+    await m.ensureApiAwake();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
 });

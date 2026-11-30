@@ -7,6 +7,7 @@ import { useRealtimeSync } from "../composables/useRealtimeSync";
 import NoteCard from "../components/NoteCard.vue";
 import ExercisePage from "../components/ExercisePage.vue";
 import { WS_URL } from "../config";
+import { markApiUnreachable } from "../composables/useApiWake";
 
 /**
  * Wires the pieces together: the server's snapshot seeds the store, remote
@@ -47,6 +48,7 @@ sync.onRemoteUpdate(store.applyRemoteUpdate);
 sync.onRemoteDelete(store.removeNote);
 sync.onClose(() => {
   connection.value = "offline";
+  markApiUnreachable(); // the API may be asleep/restarting; re-check next time
 });
 
 onMounted(async () => {

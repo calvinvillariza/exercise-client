@@ -22,6 +22,24 @@ const MAX_WAIT_MS = import.meta.env.DEV ? 4_000 : 120_000;
 const PING_TIMEOUT_MS = 10_000;
 const DELAYS_MS = [1_000, 2_000, 3_000, 5_000];
 
+/** Render sleeps after ~15 min without traffic. If the API answered more
+ * recently than this, it's still up and we can skip the check. */
+const FRESH_MS = 10 * 60_000;
+let lastAliveAt = 0;
+
+/** Record that the API just answered (any response, from any request). */
+export const markApiAlive = () => {
+  lastAliveAt = Date.now();
+  wakeState.value = "awake";
+};
+
+/** Record that a request couldn't reach the API at all, so the next API page
+ * waits for it again (it may have gone to sleep or be restarting). */
+export const markApiUnreachable = () => {
+  lastAliveAt = 0;
+  if (wakeState.value === "awake") wakeState.value = "unknown";
+};
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** True only when the real API answers — not a proxy or wake-up page. */
@@ -47,7 +65,7 @@ let pending: Promise<boolean> | null = null;
 
 const wake = async (): Promise<boolean> => {
   if (await ping()) {
-    wakeState.value = "awake";
+    markApiAlive();
     return true;
   }
 
@@ -61,7 +79,7 @@ const wake = async (): Promise<boolean> => {
     for (let attempt = 0; Date.now() - start < MAX_WAIT_MS; attempt++) {
       await sleep(DELAYS_MS[Math.min(attempt, DELAYS_MS.length - 1)]);
       if (await ping()) {
-        wakeState.value = "awake";
+        markApiAlive();
         return true;
       }
     }
@@ -74,11 +92,13 @@ const wake = async (): Promise<boolean> => {
 
 /**
  * Resolves true once the API is reachable, false if it never answered in
- * time. Concurrent callers share one wake-up; after a failure the next call
- * tries again.
+ * time. Skips the check if the API answered within FRESH_MS. Concurrent
+ * callers share one wake-up; after a failure the next call tries again.
  */
 export const ensureApiAwake = (): Promise<boolean> => {
-  if (wakeState.value === "awake") return Promise.resolve(true);
+  if (wakeState.value === "awake" && Date.now() - lastAliveAt < FRESH_MS) {
+    return Promise.resolve(true);
+  }
   pending ??= wake().finally(() => {
     pending = null;
   });
