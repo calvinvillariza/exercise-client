@@ -2,5 +2,8 @@ node_modules
 dist
 dist-ssr
 .git
+.github
 .vscode
 *.log
+# Personal overrides must never be baked into the image.
+.env*.local

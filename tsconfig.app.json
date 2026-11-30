@@ -11,5 +11,8 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
+  /* Tests run under Vitest (jsdom + node globals) and aren't part of the
+   * shipped app, so the production type-check skips them. */
+  "exclude": ["src/**/__tests__/**", "src/**/*.test.ts"]
 }

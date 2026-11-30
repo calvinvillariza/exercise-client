@@ -1,0 +1,45 @@
+# Render Blueprint for the STATIC hosting option (no Docker, no sleep, CDN).
+# Used only when the repo variable DEPLOY_TARGET=static — see README
+# "CI/CD and hosting". For the Docker option, the Render service is created
+# from the GHCR image instead and this file isn't needed.
+services:
+  - type: web
+    name: exercise-client
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    # Render builds from the repo itself, but only after the GitHub CI checks
+    # on that commit pass — the same "tests gate the deploy" rule as Docker.
+    autoDeployTrigger: checksPass
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    # Same behaviour as nginx.conf.template:
+    routes:
+      # SPA history-mode routing. Render serves existing files first, so this
+      # only catches app routes like /lab or /caching.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      # index.html must never be cached, or browsers keep old asset hashes.
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      # Vite emits content-hashed filenames, so these can be cached forever.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

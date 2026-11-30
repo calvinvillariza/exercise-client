@@ -1,0 +1,89 @@
+name: CI
+
+# Hosting switch: set the repository variable DEPLOY_TARGET
+# (Settings → Secrets and variables → Actions → Variables):
+#   docker (default) — publish the image to GHCR, then call Render's deploy hook
+#   static           — skip both; Render's static site (render.yaml) builds and
+#                      deploys itself once these checks pass
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # The integration tests talk to a real exercise-api on :8686, so run the
+    # API's published image alongside the job (it's public on GHCR).
+    services:
+      exercise-api:
+        image: ghcr.io/calvinvillariza/exercise-api:latest
+        env:
+          PORT: "8686"
+        ports:
+          - 8686:8686
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Wait for exercise-api
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8686/healthz && exit 0
+            sleep 2
+          done
+          echo "exercise-api did not become healthy" >&2
+          exit 1
+
+      - run: npm test
+      # Type-checks (vue-tsc) and builds with .env.production.
+      - run: npm run build
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TARGET != 'static'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: production
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/exercise-client:latest
+            ghcr.io/${{ github.repository_owner }}/exercise-client:${{ github.sha }}
+
+  deploy:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TARGET != 'static'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL secret not set yet; skipping deploy trigger."
+            exit 0
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK_URL"

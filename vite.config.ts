@@ -1,4 +1,5 @@
-import { defineConfig } from "vite";
+// vitest/config's defineConfig is Vite's, plus the typed `test` block.
+import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 
 // https://vite.dev/config/

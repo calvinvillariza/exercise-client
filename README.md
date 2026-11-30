@@ -63,9 +63,51 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 The app will be available at http://localhost.
 
+### CI/CD and hosting (Render)
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors exercise-api's pipeline. It runs on every push and PR to `main`:
+
+- **test**: starts exercise-api's published image (`ghcr.io/calvinvillariza/exercise-api:latest`) as a service on `:8686` for the integration tests, then runs `npm test` and `npm run build` (type-check + build with `.env.production`).
+- **publish** *(Docker option only)*: builds the Dockerfile's `production` stage and pushes `ghcr.io/calvinvillariza/exercise-client:latest` and `:<commit-sha>`.
+- **deploy** *(Docker option only)*: calls the `RENDER_DEPLOY_HOOK_URL` repo secret so Render pulls the new image. It's skipped if the secret isn't set.
+
+Either way, `VITE_*` values are built in from `.env.production`, so changing the API URL means a new build.
+
+#### Two hosting options, one switch
+
+Set the GitHub repository variable **`DEPLOY_TARGET`** (**Settings → Secrets and variables → Actions → Variables**):
+
+| | `docker` (default, or unset) | `static` |
+|---|---|---|
+| What runs | nginx container from GHCR | Render Static Site (CDN) |
+| Who builds | GitHub Actions (`publish` job) | Render, from [`render.yaml`](render.yaml) |
+| Deploy trigger | CI calls the deploy hook | Render auto-deploys once CI checks pass (`autoDeployTrigger: checksPass`) |
+| Free tier | Sleeps when idle (cold start) | Never sleeps |
+| Config | [`nginx.conf.template`](nginx.conf.template) | `routes` + `headers` in `render.yaml` (same rules) |
+
+Both serve the same build with the same SPA routing, `no-cache` `index.html`, long-cached hashed assets, and security headers.
+
+**Docker option, one-time setup**
+
+1. Push once so the image exists on GHCR. Then on GitHub, open **Packages → exercise-client → Package settings** and set visibility to **Public**, so Render can pull it without credentials.
+2. On Render, choose **New → Web Service → Existing image**, enter `ghcr.io/calvinvillariza/exercise-client:latest`, and set **Health Check Path** to `/healthz`.
+3. Copy the service's **Deploy Hook** URL into the repo secret `RENDER_DEPLOY_HOOK_URL`.
+
+**Static option, one-time setup**
+
+1. On Render, choose **New → Blueprint** and select this repo. It creates the static site from `render.yaml`.
+2. Set `DEPLOY_TARGET=static`, so CI stops publishing images and calling the hook.
+
+**Switching later**
+
+- **To static:** do the static setup above, then suspend or delete the Docker web service on Render.
+- **Back to Docker:** set `DEPLOY_TARGET=docker` (or delete the variable), then suspend the static site.
+
+Only keep one of them live, because each has its own URL. If you add a custom domain, move it to whichever is active.
+
 ### Files
 
 - `Dockerfile.dev` — dev image running `vite --host`
 - `Dockerfile` — multi-stage build (Node build → Nginx) for production
-- `nginx.conf` — Nginx config for serving the SPA (history-mode routing, static asset caching)
+- `nginx.conf.template` — Nginx config for serving the SPA (listens on `$PORT`, `/healthz`, history-mode routing, no-cache `index.html`, long-cached hashed assets)
 - `docker-compose.dev.yml` / `docker-compose.prod.yml` — environment-specific Compose files
