@@ -68,8 +68,8 @@ const bars = computed(() => {
       </div>
 
       <div v-if="missingFile" class="notice">
-        <p><strong>No test file yet.</strong> In the exercise-api folder, create one (about 200 MB):</p>
-        <pre>head -c 200M /dev/urandom &gt; storage/big-file.txt</pre>
+        <p><strong>No test file yet.</strong> In the exercise-api folder, create one (about 97 MB):</p>
+        <pre>npm run generate:big-file</pre>
       </div>
 
       <div v-for="b in bars" :key="b.label" class="hbar">

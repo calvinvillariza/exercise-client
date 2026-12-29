@@ -1,12 +1,15 @@
 <script setup lang="ts">
 /**
  * Common layout for every exercise page, so each one reads the same way:
- * what it is (plain English) → try it live → what to notice → glossary.
+ * what it is (plain English) → try it live → the code behind it → what to
+ * notice → glossary.
  */
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { glossary } from "../glossary";
 import { exercises } from "../exercises";
+import { snippets } from "../snippets";
+import CodeSnippet from "./CodeSnippet.vue";
 
 defineProps<{
   title: string;
@@ -19,6 +22,7 @@ defineProps<{
 // summary and glossary without every view passing them in.
 const route = useRoute();
 const meta = computed(() => exercises.find((e) => e.slug === route.name));
+const topicCode = computed(() => snippets[String(route.name)]);
 const terms = computed(() =>
   [...(glossary[String(route.name)] ?? [])].sort((a, b) =>
     a.term.localeCompare(b.term),
@@ -50,8 +54,17 @@ const terms = computed(() =>
       <slot name="demo" />
     </section>
 
+    <section v-if="topicCode" class="block source">
+      <h2><span class="step">03</span> Code that makes it work</h2>
+      <CodeSnippet :snippet="topicCode.main" kind="main" />
+      <template v-if="topicCode.support.length">
+        <h3>Supporting code</h3>
+        <CodeSnippet v-for="s in topicCode.support" :key="s.url" :snippet="s" kind="support" />
+      </template>
+    </section>
+
     <section v-if="$slots.takeaways" class="block takeaways">
-      <h2><span class="step">03</span> What to notice</h2>
+      <h2><span class="step">{{ topicCode ? "04" : "03" }}</span> What to notice</h2>
       <slot name="takeaways" />
     </section>
 
@@ -177,6 +190,10 @@ h2 {
   left: 0;
   color: var(--accent);
   font-weight: 600;
+}
+
+.source h3 {
+  margin: 22px 0 12px;
 }
 
 /* ── Glossary ── */

@@ -21,12 +21,16 @@ interface DumpEntry {
   msRemaining: number;
 }
 
-const TTL_MS = 10_000;
-// The API's in-memory DB is looked up by array index, so valid ids are 0–2.
-const PRODUCT_IDS = [0, 1, 2];
+// Must match the TTL in exercise-api's getProduct.
+const TTL_MS = 30_000;
+// The products seeded in the API's in-memory DB (exercise-api src/db/product.ts).
+const PRODUCTS = [
+  { id: 1, name: "Wireless Mouse" },
+  { id: 2, name: "Mechanical Keyboard" },
+  { id: 3, name: "USB-C Hub" },
+];
 
-const productId = ref(0);
-const newPrice = ref(99);
+const productId = ref(1);
 const log = ref<LogEntry[]>([]);
 const dump = ref<DumpEntry[]>([]);
 const dumpFetchedAt = ref(0);
@@ -34,6 +38,8 @@ const now = ref(Date.now());
 const busy = ref(false);
 const error = ref<string | null>(null);
 let seq = 0;
+/** Log entries numbered above this came from the latest click: highlighted. */
+const freshAfter = ref(0);
 
 // Local clock so the TTL counts down smoothly without polling the API
 // (which is rate-limited).
@@ -57,6 +63,7 @@ const remaining = (e: DumpEntry) =>
 
 const guarded = async (fn: () => Promise<void>) => {
   busy.value = true;
+  freshAfter.value = seq; // un-highlight older responses right away
   error.value = null;
   try {
     await fn();
@@ -68,11 +75,12 @@ const guarded = async (fn: () => Promise<void>) => {
   }
 };
 
-const fetchOne = async (label = "GET") => {
+/** Fetches the selected product and logs it. Returns null if it failed. */
+const fetchOne = async (label = "GET"): Promise<ProductBody | null> => {
   const res = await callApi<ProductBody>(`/api/exercise/products/${productId.value}`);
   if (!res.ok) {
     addLog({ action: label, detail: `error ${res.status}`, ms: res.durationMs, tone: "bad" });
-    return;
+    return null;
   }
   const hit = res.body.source === "cache";
   addLog({
@@ -81,25 +89,35 @@ const fetchOne = async (label = "GET") => {
     ms: res.durationMs,
     tone: hit ? "ok" : "info",
   });
+  return res.body;
 };
 
-const fetchSingle = () => guarded(() => fetchOne());
+const fetchSingle = () =>
+  guarded(async () => {
+    await fetchOne();
+  });
 
 const fetchBurst = () =>
   guarded(async () => {
     await Promise.all(Array.from({ length: 5 }, (_, i) => fetchOne(`burst #${i + 1}`)));
   });
 
-const update = () =>
+/** One click: read the current price, then save the changed one. The API
+ * takes a final price, not a difference, so it has to be read first. */
+const changePrice = (delta: number) =>
   guarded(async () => {
+    const current = await fetchOne("GET current price");
+    if (!current) return;
+    // Round to whole cents to avoid float noise, and never go below $0.
+    const price = Math.max(0, Math.round((current.price + delta) * 100) / 100);
     const res = await callApi<ProductBody>(`/api/exercise/products/${productId.value}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ price: newPrice.value }),
+      body: JSON.stringify({ price }),
     });
     addLog({
       action: "PUT",
-      detail: res.ok ? `price → $${res.body.price} · cache entry deleted` : `error ${res.status}`,
+      detail: res.ok ? `$${current.price} → $${res.body.price} · cache entry deleted` : `error ${res.status}`,
       ms: res.durationMs,
       tone: res.ok ? "info" : "bad",
     });
@@ -117,7 +135,7 @@ onMounted(() => refreshDump().catch((err) => (error.value = err.message)));
     <template #definition>
       <p>
         The fake database takes <strong>2 seconds</strong> per lookup.
-        A <strong>cache</strong> keeps the answer in memory for 10 seconds,
+        A <strong>cache</strong> keeps the answer in memory for 30 seconds,
         so repeat requests come back almost instantly. This is
         <em>cache-aside</em>: check the cache first, and on a miss load from
         the database and save the result in the cache.
@@ -136,17 +154,27 @@ onMounted(() => refreshDump().catch((err) => (error.value = err.message)));
 
     <template #demo>
       <div class="row">
-        <label>Product
-          <select v-model.number="productId">
-            <option v-for="id in PRODUCT_IDS" :key="id" :value="id">#{{ id }}</option>
-          </select>
-        </label>
+        <div class="products" role="group" aria-label="Product">
+          <button
+            v-for="p in PRODUCTS"
+            :key="p.id"
+            type="button"
+            class="ghost product"
+            :aria-pressed="productId === p.id"
+            :disabled="busy"
+            @click="productId = p.id"
+          >
+            <span class="muted">#{{ p.id }}</span> {{ p.name }}
+          </button>
+        </div>
+      </div>
+      <div class="row">
         <button :disabled="busy" @click="fetchSingle">Fetch</button>
         <button :disabled="busy" class="ghost" @click="fetchBurst">Fetch 5 at once</button>
       </div>
       <div class="row">
-        <label>New price $<input v-model.number="newPrice" type="number" min="0" style="width: 6em" /></label>
-        <button :disabled="busy" class="ghost" @click="update">Update price</button>
+        <button :disabled="busy" class="ghost" @click="changePrice(5)">Increase price by $5</button>
+        <button :disabled="busy" class="ghost" @click="changePrice(-3)">Decrease price by $3</button>
         <span v-if="busy" class="muted">waiting for server…</span>
       </div>
 
@@ -155,7 +183,7 @@ onMounted(() => refreshDump().catch((err) => (error.value = err.message)));
           <h3>Requests (newest first)</h3>
           <p v-if="!log.length" class="muted">Click Fetch twice: the first takes about 2 s, the second is instant.</p>
           <ul class="log">
-            <li v-for="e in log" :key="e.n">
+            <li v-for="e in log" :key="e.n" :class="{ fresh: e.n > freshAfter }">
               <span class="pill" :class="e.tone">{{ e.ms.toLocaleString() }} ms</span>
               <span><strong>{{ e.action }}</strong> {{ e.detail }}</span>
             </li>
@@ -180,7 +208,7 @@ onMounted(() => refreshDump().catch((err) => (error.value = err.message)));
       <ul>
         <li>A cache miss costs about 2000 ms. A hit costs a few ms.</li>
         <li>"Fetch 5 at once" on an empty cache: all 5 wait about 2 s, but the server console shows only <strong>one</strong> <code>DB CALL</code>. That's coalescing.</li>
-        <li>After "Update price", the entry disappears, so the next fetch gets the new price.</li>
+        <li>After a price change, the entry disappears, so the next fetch gets the new price.</li>
         <li>This cache lives inside one process. With several servers you would use a shared one such as Redis.</li>
       </ul>
     </template>
@@ -188,6 +216,15 @@ onMounted(() => refreshDump().catch((err) => (error.value = err.message)));
 </template>
 
 <style scoped>
+.products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.product[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
 h3 {
   font-size: 0.85rem;
   margin: 8px 0;
@@ -211,8 +248,15 @@ h3 {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.log li.fresh {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .log .pill {
   min-width: 64px;

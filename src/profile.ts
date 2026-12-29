@@ -44,7 +44,7 @@ export const profile = {
   role: "Full-Stack Software Engineer",
   /** Short line under your name. */
   tagline:
-    "10+ years building web and desktop applications for European clients. These days: Node.js/TypeScript backends, Vue front ends, and LLM-powered products.",
+    "10+ years building web and desktop applications, mostly for Swedish clients. These days: Node.js/TypeScript backends, Vue front ends, and LLM-powered products.",
   location: "Dumaguete City, Philippines",
   /** Set to false to hide the "open to opportunities" badge. */
   available: true,
@@ -57,13 +57,13 @@ export const profile = {
 
   about: [
     "I'm a software engineer with over 10 years of experience across hospitality, enterprise, HR-tech and analytics. I've worked the full stack, from legacy C++/MFC desktop systems to modern Angular, Vue.js, Svelte and Node.js/TypeScript applications. Recently I've been building LLM-powered products on the Claude and OpenAI APIs.",
-    "Most of my career has been spent working directly with European clients to modernise their platforms and deliver reliable, maintainable software. Alongside client work, I'm deliberately deepening my backend fundamentals toward a senior role. The Exercise Lab on this site is that learning made visible: each concept is built, tested and explained in plain language.",
+    "Most of my career has been spent working directly with Swedish clients to modernise their platforms and deliver reliable, maintainable software. Alongside client work, I'm deliberately deepening my backend fundamentals toward a senior role. The Exercise Lab on this site is that learning made visible: each concept is built, tested and explained in plain language.",
   ],
 
   /** Headline numbers shown under the hero. */
   highlights: [
     { value: "10+", label: "Years of experience" },
-    { value: "5", label: "Client & product engagements" },
+    { value: "6", label: "Client & product engagements" },
   ],
 
   /** Grouped skills, shown as chips. */
@@ -91,10 +91,25 @@ export const profile = {
       role: "Software Engineer",
       period: "Dec 2016 – Present",
       summary:
-        "Deliver and modernise business systems for European clients: maintaining legacy applications, building new web systems, and collaborating with client technical teams.",
+        "Deliver and modernise business systems for Swedish clients: maintaining legacy applications, building new web systems, and collaborating with client technical teams.",
       highlights: [],
       tech: [],
       engagements: [
+        {
+          kind: "Client",
+          title: "Företagarna Norrköping & Partners",
+          subtitle: "Event ticketing and check-in platform · Full-Stack Engineer",
+          period: "Nov 2026 – Present",
+          highlights: [
+            "Joined a small team building a platform where a Swedish business network sells event tickets, takes card payments and checks guests in at the door.",
+            "Built admin screens for running several events: creating and archiving events, ticket types, attendee lists and printable posters.",
+            "Built a self-service portal where sponsors register their own guests through a private link, without needing an account.",
+            "Built QR-code check-in that staff can install on their phones as an app, with a set check-in window and access limited to assigned events.",
+            "Improved the booking flow: registering several people in one order, Stripe Checkout that works when the page is embedded in a partner's site, and VAT on receipts.",
+            "Made database changes safer with automated migration checks in GitHub Actions and rollback scripts.",
+          ],
+          tech: ["TypeScript", "Next.js", "React", "Tailwind CSS", "Supabase", "PostgreSQL", "Stripe", "Vercel", "Vitest"],
+        },
         {
           kind: "Company project",
           title: "Branch Tales",
@@ -117,12 +132,15 @@ export const profile = {
           subtitle: "Web applications for organisation surveys and analytics",
           period: "Oct 2025 – Jul 2026",
           highlights: [
-            "Joined an existing team as an additional developer across multiple applications.",
+            "Joined an existing team as an additional developer across multiple applications, including two AI features.",
+            "Contributed to an AI chatbot that answers questions from the client's own article library: it searches by meaning, ranks the best matches and names the sources behind each answer (retrieval-augmented generation).",
+            "Contributed to automated analysis generation: survey results are matched against predefined rules, and an LLM turns the matches into a readable analysis with recommended actions.",
+            "Worked on survey result features in the API, including results for closed questionnaires and combining surveys into one result.",
             "Contributed to an Admin system that imports and manages organisational data from Excel, and maintained features for managing organisations and surveys.",
             "Supported the Portal application, where organisations create and manage their own data and surveys.",
             "Developed front-end features in Angular and Svelte, and built and maintained Node.js/TypeScript APIs.",
           ],
-          tech: ["Angular 10", "Svelte", "Node.js", "TypeScript", "PostgreSQL"],
+          tech: ["Angular 10", "Svelte", "Node.js", "TypeScript", "PostgreSQL", "pgvector", "OpenAI API", "LangChain"],
         },
         {
           kind: "Client",
