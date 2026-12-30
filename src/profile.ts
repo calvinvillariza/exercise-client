@@ -57,7 +57,7 @@ export const profile = {
 
   about: [
     "I'm a software engineer with over 10 years of experience across hospitality, enterprise, HR-tech and analytics. I've worked the full stack, from legacy C++/MFC desktop systems to modern Angular, Vue.js, Svelte and Node.js/TypeScript applications. Recently I've been building LLM-powered products on the Claude and OpenAI APIs.",
-    "Most of my career has been spent working directly with Swedish clients to modernise their platforms and deliver reliable, maintainable software. Alongside client work, I'm deliberately deepening my backend fundamentals toward a senior role. The Exercise Lab on this site is that learning made visible: each concept is built, tested and explained in plain language.",
+    "Most of my career has been spent working directly with Swedish clients to modernise their platforms and deliver reliable, maintainable software. As a full-stack software engineer, I also keep strengthening my backend fundamentals alongside client work. The Exercise Lab on this site is that learning made visible: each concept is built, tested and explained in plain language.",
   ],
 
   /** Headline numbers shown under the hero. */
