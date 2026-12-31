@@ -7,6 +7,26 @@ import { uuid } from "../utils/uuid";
 const api = vi.hoisted(() => ({ callApi: vi.fn(), postJson: vi.fn() }));
 vi.mock("../composables/useApi", () => api);
 
+/** Stands in for the browser's WebSocket; tests play the server. */
+class FakeSocket extends EventTarget {
+  static all: FakeSocket[] = [];
+  sent: string[] = [];
+  closed = false;
+  constructor() {
+    super();
+    FakeSocket.all.push(this);
+  }
+  send(text: string) {
+    this.sent.push(text);
+  }
+  close() {
+    this.closed = true;
+  }
+  receive(msg: object) {
+    this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(msg) }));
+  }
+}
+
 const reply = (status: number, body: unknown) => ({
   status,
   ok: status < 400,
@@ -22,6 +42,8 @@ const lead = { id: "1", name: "Ana Reyes", company: "Acme Corp", status: "Open" 
 let resetReply = reply(200, { deleted: 2, message: "Demo reset." });
 
 beforeEach(() => {
+  FakeSocket.all = [];
+  vi.stubGlobal("WebSocket", FakeSocket);
   resetReply = reply(200, { deleted: 2, message: "Demo reset." });
   api.callApi.mockImplementation(async (url: string) => {
     if (url.endsWith("/reset")) return resetReply;
@@ -30,7 +52,11 @@ beforeEach(() => {
     return reply(200, { leads: [lead], source: "salesforce" });
   });
 });
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 const open = async () => {
   const router = createRouter({
@@ -147,6 +173,79 @@ describe("SalesforceView", () => {
     await flushPromises();
 
     expect(w.get(".reset-outcome").text()).toBe("Try again in 9 minute(s).");
+  });
+});
+
+describe("SalesforceView live updates", () => {
+  const leadLoads = () =>
+    api.callApi.mock.calls.filter(([url]) => url.endsWith("/leads")).length;
+
+  it("subscribes, shows the state, and reloads when leads change", async () => {
+    const w = await open();
+    const socket = FakeSocket.all[0]!;
+    expect(w.get(".live-state").text()).toBe("live updates off");
+
+    socket.dispatchEvent(new Event("open"));
+    expect(socket.sent).toEqual([JSON.stringify({ type: "watch-leads" })]);
+    socket.receive({ type: "leads-live", live: true });
+    socket.receive({ price: 1, clientId: 1 }); // other traffic is ignored
+    await flushPromises();
+    expect(w.get(".live-state").text()).toBe("● live");
+    expect(leadLoads()).toBe(1);
+
+    socket.receive({ type: "leads-changed", changes: ["updated"] });
+    await flushPromises();
+    expect(leadLoads()).toBe(2);
+    expect(w.get(".last-change").text()).toContain("Lead updated in Salesforce");
+  });
+
+  it("reconnects after a drop and reloads to catch up", async () => {
+    const w = await open();
+    vi.useFakeTimers();
+    FakeSocket.all[0]!.receive({ type: "leads-live", live: true });
+    FakeSocket.all[0]!.dispatchEvent(new Event("close"));
+    await flushPromises();
+    expect(w.get(".live-state").text()).toBe("live updates off");
+
+    vi.advanceTimersByTime(2_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    FakeSocket.all[1]!.receive({ type: "leads-live", live: true });
+    await flushPromises();
+    expect(leadLoads()).toBe(2);
+  });
+
+  it("ignores a slow old answer that arrives after a newer one", async () => {
+    const w = await open();
+    const answers: ((name: string) => void)[] = [];
+    api.callApi.mockImplementation((url: string) =>
+      url.endsWith("/limits")
+        ? Promise.resolve(reply(200, { notice: "n", limits: limits(5, 20) }))
+        : new Promise((resolve) =>
+            answers.push((name) =>
+              resolve(reply(200, { leads: [{ ...lead, name }], source: "salesforce" })),
+            ),
+          ),
+    );
+    const socket = FakeSocket.all[0]!;
+    socket.receive({ type: "leads-changed", changes: ["created"] });
+    socket.receive({ type: "leads-changed", changes: ["updated"] });
+    answers[1]!("New Name");
+    await flushPromises();
+    answers[0]!("Old Name");
+    await flushPromises();
+
+    expect(w.get(".demo tbody").text()).toContain("New Name");
+  });
+
+  it("closes the socket and stops reconnecting when you leave the page", async () => {
+    const w = await open();
+    vi.useFakeTimers();
+    w.unmount();
+    FakeSocket.all[0]!.dispatchEvent(new Event("close"));
+    vi.advanceTimersByTime(60_000);
+
+    expect(FakeSocket.all[0]!.closed).toBe(true);
+    expect(FakeSocket.all).toHaveLength(1);
   });
 });
 

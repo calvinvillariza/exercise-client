@@ -310,6 +310,13 @@ const SNIPPETS = {
       note: "Every Salesforce call goes through here. A 401 means the token expired: get a new one and retry once.",
     },
     {
+      file: SALESFORCE,
+      from: "  const deleteDemoRequests =",
+      to: "  };",
+      key: ["External_Id__c != null", 'method: "DELETE"', "succeeded < ids.length"],
+      note: "The reset button. Deletes only leads that have a request ID, in batches, and stops if one can't be deleted.",
+    },
+    {
       file: "src/helpers/soql.helper.ts",
       from: "export const escapeSoqlLike",
       to: "  value.replace",

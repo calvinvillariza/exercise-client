@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from "vue";
 import ExercisePage from "../components/ExercisePage.vue";
 import { callApi, postJson } from "../composables/useApi";
 import type { TimedResponse } from "../composables/useApi";
+import { useLeadUpdates } from "../composables/useLeadUpdates";
 import { uuid } from "../utils/uuid";
 
 interface Limit {
@@ -65,26 +66,33 @@ const explain = (res: TimedResponse<unknown>): string => {
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-const loadLimits = async () => {
+/** Live updates can start a load while another is running. Only the newest may
+ * write its result, or a slow old answer would overwrite a fresh one. */
+let latestLoad = 0;
+
+const loadLimits = async (id: number) => {
   const res = await callApi<{ notice: string; limits: Limits }>(`${BASE}/leads/limits`);
+  if (id !== latestLoad) return;
   if (!res.ok) throw new Error(explain(res));
   notice.value = res.body.notice;
   limits.value = res.body.limits;
 };
 
-const loadLeads = async () => {
+const loadLeads = async (id: number) => {
   const res = await callApi<{ leads: Lead[]; source: string }>(`${BASE}/leads`);
+  if (id !== latestLoad) return;
   if (!res.ok) throw new Error(explain(res));
   leads.value = res.body.leads;
   leadsSource.value = res.body.source;
 };
 
 const load = async () => {
-  loadError.value = null;
+  const id = ++latestLoad;
   // allSettled: one failing must not hide what the other loaded.
-  const results = await Promise.allSettled([loadLimits(), loadLeads()]);
+  const results = await Promise.allSettled([loadLimits(id), loadLeads(id)]);
+  if (id !== latestLoad) return;
   const failed = results.find((r) => r.status === "rejected");
-  if (failed) loadError.value = (failed.reason as Error).message;
+  loadError.value = failed ? (failed.reason as Error).message : null;
 };
 
 const send = async (request: Request) => {
@@ -146,6 +154,13 @@ const reset = async () => {
     resetting.value = false;
   }
 };
+
+const lastChange = ref<string | null>(null);
+const { live } = useLeadUpdates((changes) => {
+  if (changes.length)
+    lastChange.value = `Lead ${changes.join(" and ")} in Salesforce at ${new Date().toLocaleTimeString()}`;
+  void load();
+});
 
 onMounted(load);
 </script>
@@ -251,6 +266,7 @@ onMounted(load);
 
       <div class="row list-head">
         <h3>Newest leads</h3>
+        <span class="pill live-state" :class="live ? 'ok' : 'info'">{{ live ? "● live" : "live updates off" }}</span>
         <span v-if="leadsSource" class="pill info">from {{ leadsSource }}</span>
         <button type="button" class="ghost refresh" @click="load">Refresh</button>
         <button type="button" class="ghost reset" :disabled="resetting" @click="reset">
@@ -264,6 +280,7 @@ onMounted(load);
       <div role="status">
         <p v-if="resetOutcome" class="reset-outcome" :class="{ error: !resetOutcome.ok }">{{ resetOutcome.text }}</p>
       </div>
+      <p v-if="lastChange" class="muted last-change" role="status">{{ lastChange }}</p>
       <p v-if="loadError" class="error load-error">{{ loadError }}</p>
       <div v-if="leads.length" class="table-wrap">
         <table>
@@ -286,6 +303,7 @@ onMounted(load);
       <ul>
         <li>Press "Send it again": the answer changes to <code>created: false</code> and the list doesn't grow. The request ID is what stops the duplicate.</li>
         <li>That makes retrying safe. After a timeout nobody knows whether the first try worked, so the form keeps the same ID until the server confirms.</li>
+        <li>Open this page in two tabs and send a request in one. The other updates by itself: Salesforce tells the API, and the API tells every open page.</li>
         <li>Press Refresh twice: the second answer comes from the API's cache, which saves the daily Salesforce quota.</li>
         <li>The limits are enforced on the server. This page only displays them.</li>
         <li>Reset only deletes leads that have a request ID, so leads added directly in Salesforce are safe.</li>
