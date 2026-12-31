@@ -15,6 +15,7 @@ All personal content on the portfolio page (name, tagline, about text, skills, p
 | WebSocket Stream | `/websocket-stream` | live price broadcast and listener cleanup |
 | Collaborative Notes | `/collab-notes` | optimistic concurrency and conflict resolution (details below) |
 | SSO / OIDC | `/sso-oidc` | authorization code + PKCE flow |
+| Salesforce Leads | `/salesforce` | creating Leads with safe retries, visible limits, and a reset button |
 
 The exercise list ([src/exercises.ts](src/exercises.ts)) drives the menu, the Home cards, and the routes, so adding a page means adding one entry and one view in `src/views/`. Every page uses the [ExercisePage](src/components/ExercisePage.vue) layout: *What is it?*, *Try it*, *Code that makes it work*, *What to notice*.
 

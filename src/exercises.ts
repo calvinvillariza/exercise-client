@@ -8,7 +8,7 @@ export interface Exercise {
   icon: string;
   /** One-line plain-English summary, shown in the menu tooltip and on Home. */
   summary: string;
-  group: "Node.js runtime" | "Performance" | "TypeScript" | "Realtime" | "Security";
+  group: "Node.js runtime" | "Performance" | "TypeScript" | "Realtime" | "Security" | "Integration";
   view: () => Promise<Component>;
 }
 
@@ -85,5 +85,13 @@ export const exercises: Exercise[] = [
     summary: "Log in through an identity provider, safely, with PKCE.",
     group: "Security",
     view: () => import("./views/SsoView.vue"),
+  },
+  {
+    slug: "salesforce",
+    icon: "☁️",
+    title: "Salesforce Leads",
+    summary: "Create records in another company's system, safely and without duplicates.",
+    group: "Integration",
+    view: () => import("./views/SalesforceView.vue"),
   },
 ];

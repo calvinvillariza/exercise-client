@@ -120,4 +120,18 @@ export const glossary: Record<string, GlossaryTerm[]> = {
     { term: "httpOnly cookie", definition: "A cookie that JavaScript can't read, so an XSS bug can't steal the session ID." },
     { term: "XSS", definition: "Cross-Site Scripting: an attacker getting their script to run on your page." },
   ],
+  salesforce: [
+    { term: "CRM", definition: "Customer Relationship Management: software for tracking customers, deals and support. Salesforce is one of the best known." },
+    { term: "Org", definition: "One customer's own separate Salesforce account, with its data, users and settings." },
+    { term: "Lead", definition: "A Salesforce record for a person who might become a customer." },
+    { term: "Object / record / field", definition: "Salesforce's words for a database table, row and column." },
+    { term: "SOQL", definition: "Salesforce Object Query Language: similar to SQL, for reading Salesforce data." },
+    { term: "SOQL injection", definition: "Input that changes the meaning of a query. Prevented here by escaping search text before it goes into the query." },
+    { term: "External ID", definition: "A custom Salesforce field that holds another system's ID for a record. Here it stores the form's request ID." },
+    { term: "__c suffix", definition: "Salesforce adds __c (for \"custom\") to the API name of every field or object you create yourself. So External_Id__c is a field added for this demo, while Company and Status are built in." },
+    { term: "Upsert", definition: "Update the record if it already exists, otherwise insert it." },
+    { term: "Idempotent", definition: "Safe to repeat: doing it twice leaves the same result as doing it once." },
+    { term: "Client credentials flow", definition: "An OAuth login for servers: an app ID and secret are exchanged for an access token, with no user or browser involved." },
+    { term: "API quota", definition: "How many API calls Salesforce allows an org per day. Caching and rate limits keep this demo within it." },
+  ],
 };

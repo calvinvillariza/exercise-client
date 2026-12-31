@@ -8,7 +8,7 @@
         56
       ],
       "note": "Two sync lines, one timer and one promise. Where each callback is queued decides the order: 1, 4, 3, 2.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L48-L58",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L48-L58",
       "code": "log(\"1\");\n\nsetTimeout(() => {\n  log(\"2\");\n  // Respond from the timer: it runs last, so all four steps are recorded.\n  res.status(200).json({ order });\n}, 0);\n\nPromise.resolve().then(() => log(\"3\"));\n\nlog(\"4\");"
     },
     "support": [
@@ -19,7 +19,7 @@
           45
         ],
         "note": "Records each step as it runs, so the response shows the order the server really saw.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L42-L46",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L42-L46",
         "code": "const order: string[] = [];\nconst log = (step: string) => {\n  console.log(step);\n  order.push(step);\n};"
       }
     ]
@@ -33,7 +33,7 @@
         105
       ],
       "note": "The loop never awaits, so Node's only JavaScript thread can't serve anyone else until it ends.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L99-L113",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L99-L113",
       "code": "const getCpuHeavy = (req: Request, res: Response) => {\n  const limit = Number(req.query.limit) || 200000;\n\n  const start = Date.now();\n  const primes: number[] = [];\n  for (let i = 2; i <= limit; i++) {\n    if (isPrimeSync(i)) primes.push(i);\n  }\n  const durationMs = Date.now() - start;\n  const results = { limit, count: primes.length, durationMs };\n\n  console.log(results);\n\n  res.status(200).json(results);\n};"
     },
     "support": [
@@ -44,7 +44,7 @@
           69
         ],
         "note": "Slow on purpose: it tries every divisor up to n instead of stopping at √n.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L67-L73",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L67-L73",
         "code": "const isPrimeSync = (n: number): boolean => {\n  if (n < 2) return false;\n  for (let i = 2; i < n; i++) {\n    if (n % i === 0) return false;\n  }\n  return true;\n};"
       },
       {
@@ -54,7 +54,7 @@
           28
         ],
         "note": "The heartbeat in the demo. It does almost no work, yet it stalls while the loop above runs.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/app.ts#L27-L29",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/app.ts#L27-L29",
         "code": "app.get(\"/healthz\", (req, res) => {\n  res.status(200).json({ status: \"ok\", uptime: process.uptime() });\n});"
       }
     ]
@@ -67,7 +67,7 @@
         186
       ],
       "note": "pipe() moves the file in small chunks and pauses reading when the writer falls behind.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L173-L188",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L173-L188",
       "code": "const copyStreamed = (\n  inputPath: string,\n  outputPath: string,\n): Promise<number> => {\n  return new Promise((resolve, reject) => {\n    const start = Date.now();\n    const readStream = fs.createReadStream(inputPath);\n    const writeStream = fs.createWriteStream(outputPath);\n\n    readStream.on(\"error\", reject);\n    writeStream.on(\"error\", reject);\n    writeStream.on(\"finish\", () => resolve(Date.now() - start));\n\n    readStream.pipe(writeStream);\n  });\n};"
     },
     "support": [
@@ -79,7 +79,7 @@
           154
         ],
         "note": "The version it is compared with: whole file in memory, and the thread is blocked throughout.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L151-L156",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L151-L156",
         "code": "const copyBuffered = (inputPath: string, outputPath: string): number => {\n  const start = Date.now();\n  const data = fs.readFileSync(inputPath);\n  fs.writeFileSync(outputPath, data);\n  return Date.now() - start;\n};"
       },
       {
@@ -89,7 +89,7 @@
           33
         ],
         "note": "Creates the ~97 MB test file. It handles backpressure by hand: wait for \"drain\" when the buffer is full.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/scripts/generate-big-file.mjs#L30-L34",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/scripts/generate-big-file.mjs#L30-L34",
         "code": "for (let i = 1; i <= LINES; i++) {\n  const line = `${i},user-${i}@example.com,${new Date().toISOString()},some sample payload data for line ${i}\\n`;\n  // Respect backpressure so we don't buffer the whole file in memory.\n  if (!out.write(line)) await once(out, \"drain\");\n}"
       }
     ]
@@ -103,9 +103,9 @@
         258,
         264
       ],
-      "note": "Cache-aside: check the cache, go to the DB only on a miss, then store the answer for 10 seconds.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L246-L273",
-      "code": "const getProduct = async (req: Request, res: Response) => {\n  const id = +req.params.id;\n  const start = Date.now();\n  const cache_key = `product_${id}`;\n\n  const cached = cache.get(cache_key);\n\n  if (cached) {\n    console.log(`[CACHE HIT]  product ${id} served in ${Date.now() - start}ms`);\n    return res.json({ source: \"cache\", ...cached });\n  }\n\n  const product = await Inflight.coalesce(cache_key, () =>\n    DB_Product.getProductById(id),\n  );\n\n  if (!product) return res.status(404).json({ error: \"not found\" });\n\n  cache.set(cache_key, product, 10_000);\n  console.log(\n    `[CACHE MISS] product ${id} fetched from DB in ${Date.now() - start}ms, now cached`,\n  );\n\n  return res.status(200).json({\n    source: \"db\",\n    ...product,\n  });\n};"
+      "note": "Cache-aside: check the cache, go to the DB only on a miss, then store the answer for 30 seconds.",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L246-L273",
+      "code": "const getProduct = async (req: Request, res: Response) => {\n  const id = +req.params.id;\n  const start = Date.now();\n  const cache_key = `product_${id}`;\n\n  const cached = cache.get(cache_key);\n\n  if (cached) {\n    console.log(`[CACHE HIT]  product ${id} served in ${Date.now() - start}ms`);\n    return res.json({ source: \"cache\", ...cached });\n  }\n\n  const product = await Inflight.coalesce(cache_key, () =>\n    DB_Product.getProductById(id),\n  );\n\n  if (!product) return res.status(404).json({ error: \"not found\" });\n\n  cache.set(cache_key, product, 30_000);\n  console.log(\n    `[CACHE MISS] product ${id} fetched from DB in ${Date.now() - start}ms, now cached`,\n  );\n\n  return res.status(200).json({\n    source: \"db\",\n    ...product,\n  });\n};"
     },
     "support": [
       {
@@ -116,7 +116,7 @@
           23
         ],
         "note": "Coalescing: requests that miss at the same moment share one DB call.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/in-flight.ts#L14-L26",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/in-flight.ts#L14-L26",
         "code": "const coalesce = async <T>(key: string, fn: () => Promise<T>): Promise<T> => {\n  if (inFlight.has(key)) {\n    return inFlight.get(key) as Promise<T>;\n  }\n\n  const promise = fn().finally(() => {\n    inFlight.delete(key);\n  });\n\n  inFlight.set(key, promise);\n\n  return promise;\n};"
       },
       {
@@ -127,7 +127,7 @@
           19
         ],
         "note": "The cache itself: a Map whose entries expire. Expired entries are removed when read.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/cache.ts#L5-L24",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/cache.ts#L5-L24",
         "code": "const get = (key: string) => {\n  const entry = store.get(key);\n\n  if (!entry) return undefined;\n  if (Date.now() > entry.expiresAt) {\n    store.delete(key);\n\n    return undefined;\n  }\n\n  return entry.value;\n};\n\nconst set = <T>(key: string, value: T, ttlMs: number) => {\n  store.set(key, { value, expiresAt: Date.now() + ttlMs });\n};\n\nconst invalidate = (key: string) => {\n  store.delete(key);\n};"
       },
       {
@@ -137,7 +137,7 @@
           292
         ],
         "note": "A write deletes the cached copy, so the next read is fresh.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L288-L297",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L288-L297",
         "code": "const updateProduct = async (req: Request, res: Response) => {\n  const id = +req.params.id;\n  const updated = await DB_Product.updateDirectly(id, req.body);\n\n  cache.invalidate(`product_${id}`);\n\n  console.log(`[WRITE] product ${id} updated via the app's API`);\n\n  res.status(200).json(updated);\n};"
       }
     ]
@@ -154,7 +154,7 @@
         135
       ],
       "note": "Every outcome becomes a Result value. Nothing is thrown.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L126-L136",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L126-L136",
       "code": "const genericConstrain = (req: Request, res: Response) => {\n  const n = Number(req.query.input);\n\n  const result: Result<number, string> = isNaN(n)\n    ? { ok: false, error: `\"${req.query.input}\" is not a number` }\n    : n < 0 || n > 150\n      ? { ok: false, error: `${n} is not a plausible age` }\n      : { ok: true, value: n };\n\n  return res.status(200).json(mapResult(result, (value) => ({ input: value })));\n};"
     },
     "support": [
@@ -163,7 +163,7 @@
         "startLine": 1,
         "highlight": [],
         "note": "The type behind it: a value or an error, never both.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/types/result.ts#L1-L1",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/types/result.ts#L1-L1",
         "code": "type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E };"
       },
       {
@@ -173,7 +173,7 @@
           7
         ],
         "note": "Transforms a success and passes an error through unchanged.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/helpers/result.helper.ts#L3-L10",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/helpers/result.helper.ts#L3-L10",
         "code": "export const mapResult = <T, U, E>(\n  result: Result<T, E>,\n  fn: (value: T) => U,\n): Result<U, E> => {\n  if (!result.ok) return result;\n\n  return { ok: true, value: fn(result.value) };\n};"
       }
     ]
@@ -188,7 +188,7 @@
         353
       ],
       "note": "Checking status narrows the type, so trackingNumber is only usable in the shipped branch.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L345-L355",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L345-L355",
       "code": "switch (order.status) {\n  case \"pending\":\n    message = `Order #${order.id} has not shipped yet — no label to print.`;\n    break;\n  case \"shipped\":\n    /** Inside this branch, TS KNOWS order.trackingNumber is a real string.\n     * No `!`, no optional chaining, no runtime risk — just a normal property.\n     */\n    message = `Shipping label for order #${order.id}: tracking ${order.trackingNumber.toUpperCase()}`;\n    break;\n}"
     },
     "support": [
@@ -199,7 +199,7 @@
           3
         ],
         "note": "The union that makes the narrowing possible.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/types/order.ts#L1-L3",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/types/order.ts#L1-L3",
         "code": "type Order =\n  | { status: \"pending\"; id: number }\n  | { status: \"shipped\"; id: number; trackingNumber: string };"
       },
       {
@@ -209,7 +209,7 @@
           4
         ],
         "note": "The weaker alternative: trackingNumber may be missing in every state.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/interfaces/IOrder.ts#L1-L5",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/interfaces/IOrder.ts#L1-L5",
         "code": "export interface IOrder {\n  id: number;\n  status: \"pending\" | \"shipped\";\n  trackingNumber?: string;\n}"
       }
     ]
@@ -223,7 +223,7 @@
         46
       ],
       "note": "Each client gets its own listener, which forwards every price update to its socket.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/websocket.ts#L35-L46",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/websocket.ts#L35-L46",
       "code": "const handler = (data: PriceUpdate) => {\n  if (ws.readyState === WebSocket.OPEN) {\n    ws.send(\n      JSON.stringify({\n        ...data,\n        clientId: id,\n      }),\n    );\n  }\n};\n\neventEmitter.on(\"update\", handler);"
     },
     "support": [
@@ -234,7 +234,7 @@
           18
         ],
         "note": "The source of the stream: one timer emits a new price every 500 ms.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/websocket.ts#L17-L19",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/websocket.ts#L17-L19",
         "code": "const broadcastInterval = setInterval(() => {\n  eventEmitter.emit(\"update\", { price: Math.random() * 100, ts: Date.now() });\n}, 500);"
       },
       {
@@ -244,7 +244,7 @@
           80
         ],
         "note": "Cleanup. Without this off(), every closed tab would leave a listener behind and leak memory.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/websocket.ts#L78-L86",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/websocket.ts#L78-L86",
         "code": "ws.on(\"close\", () => {\n  noteService.clients.delete(ws);\n  eventEmitter.off(\"update\", handler);\n  eventEmitter.off(\"message\", noteService.handleSave);\n\n  console.log(\n    `[DISCONNECT] client #${id} - listener count is now: ${eventEmitter.listenerCount(\"update\")}`,\n  );\n});"
       },
       {
@@ -254,7 +254,7 @@
           13
         ],
         "note": "Attaches the WebSocket server to the same port as the HTTP API.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/server.ts#L13-L20",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/server.ts#L13-L20",
         "code": "const wss = new WebSocket.Server({ server });\nconst eventEmitter = new EventEmitter();\n\nconst { stop: stopWebSocket } = WebSocketModule.runWebSocket(\n  wss,\n  eventEmitter,\n  PORT,\n);"
       }
     ]
@@ -268,7 +268,7 @@
         48
       ],
       "note": "Optimistic concurrency: a save based on an old version is refused, and the newer text is sent back.",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/services/note.service.ts#L42-L61",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/note.service.ts#L42-L61",
       "code": "const current = notes.get(noteId);\nconst currentVersion = current ? current.serverVersion : 0;\n\n// --- Optimistic concurrency check ---\nif (currentVersion !== baseVersion) {\n  const response = {\n    type: \"conflict\",\n    idempotencyKey,\n    noteId,\n    serverVersion: currentVersion,\n    serverTitle: current ? current.title : \"\",\n    serverContent: current ? current.content : \"\",\n    serverUpdatedAt: current ? current.updatedAt : Date.now(),\n  };\n\n  idempotencyCache.set(idempotencyKey, response); // cache the conflict too — a retry of the SAME attempt should get the SAME answer\n  send(ws, response);\n\n  return;\n}"
     },
     "support": [
@@ -279,7 +279,7 @@
           38
         ],
         "note": "Runs before the version check. A retried save gets its original answer instead of saving twice.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/services/note.service.ts#L37-L40",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/note.service.ts#L37-L40",
         "code": "if (idempotencyCache.has(idempotencyKey)) {\n  send(ws, idempotencyCache.get(idempotencyKey));\n  return;\n}"
       },
       {
@@ -289,7 +289,7 @@
           78
         ],
         "note": "An accepted save raises the version, which is what makes older edits detectable.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/services/note.service.ts#L78-L81",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/note.service.ts#L78-L81",
         "code": "const newVersion = currentVersion + 1;\nconst updatedAt = Date.now();\n\nnotes.set(noteId, { title, content, serverVersion: newVersion, updatedAt });"
       },
       {
@@ -299,7 +299,7 @@
           104
         ],
         "note": "Tells everyone except the author about the change.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/services/note.service.ts#L103-L107",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/note.service.ts#L103-L107",
         "code": "for (const client of clients) {\n  if (client !== ws && client.readyState === client.OPEN) {\n    send(client, broadcast);\n  }\n}"
       },
       {
@@ -309,7 +309,7 @@
           60
         ],
         "note": "Routes each incoming WebSocket message to the matching handler.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/websocket.ts#L59-L75",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/websocket.ts#L59-L75",
         "code": "if (msg.type === \"save\") {\n  noteService.handleSave(ws, msg);\n} else if (msg.type === \"list\") {\n  noteService.handleList(ws);\n} else if (msg.type === \"delete\") {\n  noteService.handleDelete(ws, msg);\n} else if (msg.type === \"get\") {\n  const note = noteService._getNote(msg.noteId);\n\n  ws.send(\n    JSON.stringify(\n      note\n        ? { type: \"note\", id: msg.noteId, ...note }\n        : { type: \"not-found\", id: msg.noteId },\n    ),\n  );\n}"
       }
     ]
@@ -324,7 +324,7 @@
         397
       ],
       "note": "Starts the login: keep the secret verifier on the server and send only its hash (PKCE).",
-      "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L376-L404",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L376-L404",
       "code": "const login = async (req: Request, res: Response) => {\n  const state = LoginService.base64Url(crypto.randomBytes(16));\n  const nonce = LoginService.base64Url(crypto.randomBytes(16));\n  const codeVerifier = LoginService.base64Url(crypto.randomBytes(32));\n  const codeChallenge = crypto\n    .createHash(\"sha256\")\n    .update(codeVerifier)\n    .digest(\"base64url\");\n\n  LoginService.pendingLogins.set(state, {\n    codeVerifier,\n    nonce,\n    createdAt: Date.now(),\n  });\n\n  const authUrl = new URL(`${LoginService.IDP_ISSUER}/authorize`);\n\n  authUrl.searchParams.set(\"client_id\", LoginService.CLIENT_ID);\n  authUrl.searchParams.set(\"redirect_uri\", LoginService.REDIRECT_URI);\n  authUrl.searchParams.set(\"state\", state);\n  authUrl.searchParams.set(\"nonce\", nonce);\n  authUrl.searchParams.set(\"code_challenge\", codeChallenge);\n  authUrl.searchParams.set(\"code_challenge_method\", \"S256\");\n  authUrl.searchParams.set(\"scope\", \"openid profile\");\n\n  console.log(`[SP] Redirect to IdP for login. state=${state}`);\n\n  res.redirect(authUrl.toString());\n};"
     },
     "support": [
@@ -335,7 +335,7 @@
           433
         ],
         "note": "In the callback, trades the one-time code for tokens and proves we started this login.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L425-L435",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L425-L435",
         "code": "const tokenRes = await fetch(`${LoginService.IDP_BASE_URL}/token`, {\n  method: \"POST\",\n  headers: { \"content-type\": \"application/x-www-form-urlencoded\" },\n  body: new URLSearchParams({\n    grant_type: \"authorization_code\",\n    code: code as string,\n    redirect_uri: LoginService.REDIRECT_URI,\n    client_id: LoginService.CLIENT_ID,\n    code_verifier: pending.codeVerifier, // proves WE started this flow\n  }),\n});"
       },
       {
@@ -345,7 +345,7 @@
           194
         ],
         "note": "The identity provider's side: hash the verifier and compare it with the challenge from step one.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/external/idp-server.js#L189-L200",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/external/idp-server.js#L189-L200",
         "code": "const computedChallenge = crypto\n  .createHash(\"sha256\")\n  .update(code_verifier)\n  .digest(\"base64url\");\n\nif (computedChallenge !== stored.codeChallenge) {\n  console.log(\"[IDP PKCE verification FAILED - rejecting token exchange\");\n  return res.status(400).json({\n    error: \"invalid_grant\",\n    detail: \"PKCE verification failed\",\n  });\n}"
       },
       {
@@ -356,7 +356,7 @@
           456
         ],
         "note": "Checks the ID token's signature, issuer, audience and nonce before trusting it.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L447-L460",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L447-L460",
         "code": "const { payload: idTokenClaims } = await jwtVerify(\n  tokens.id_token,\n  LoginService.JWKS,\n  {\n    issuer: LoginService.IDP_ISSUER,\n    audience: LoginService.CLIENT_ID,\n  },\n);\n\nif (idTokenClaims.nonce !== pending.nonce) {\n  return res\n    .status(400)\n    .send(\"Nonce mismatch - possible replay attack. Rejecting lgoin.\");\n}"
       },
       {
@@ -367,7 +367,7 @@
           482
         ],
         "note": "The browser gets only a session id, in a cookie that page scripts can't read.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/controllers/exercise.controller.ts#L479-L483",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/controllers/exercise.controller.ts#L479-L483",
         "code": "res.cookie(\"session_id\", sessionId, {\n  httpOnly: true,\n  sameSite: \"lax\",\n  secure: LoginService.SECURE_COOKIES,\n});"
       },
       {
@@ -379,8 +379,65 @@
           18
         ],
         "note": "The settings behind the flow: where to return, cookie security, and the provider's public keys.",
-        "url": "https://github.com/calvinvillariza/exercise-api/blob/c624119a7e1d79c01a7105cd5ade721152d56467/src/services/login.service.ts#L13-L20",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/login.service.ts#L13-L20",
         "code": "const REDIRECT_URI = `${PUBLIC_URL}/api/exercise/callback`;\nconst RESOURCE_API = RESOURCE_API_URL;\n/** Over https (a real deployment) the session cookie must be Secure. */\nconst SECURE_COOKIES = PUBLIC_URL.startsWith(\"https://\");\n\nconst JWKS = createRemoteJWKSet(\n  new URL(`${IDP_BASE_URL}/.well-known/jwks.json`),\n);"
+      }
+    ]
+  },
+  "salesforce": {
+    "main": {
+      "file": "src/services/salesforce.service.ts",
+      "startLine": 200,
+      "highlight": [
+        202,
+        204
+      ],
+      "note": "Upsert by request ID: creates the lead, or updates it if that ID was already saved. A retry can't duplicate it.",
+      "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/salesforce.service.ts#L200-L217",
+      "code": "const upsertLead = (lead: NewLead) =>\n  request<{ created: boolean }>(\n    `/sobjects/Lead/External_Id__c/${lead.requestId}`,\n    {\n      method: \"PATCH\",\n      headers: {\n        \"Content-Type\": \"application/json\",\n        // Duplicate rules compare names, so two visitors called \"Sam Lee\"\n        // could be refused. Our requestId already handles real duplicates.\n        \"Sforce-Duplicate-Rule-Header\": \"allowSave=true\",\n      },\n      body: JSON.stringify({\n        FirstName: lead.firstName || null,\n        LastName: lead.lastName,\n        Company: lead.company,\n      }),\n    },\n  );"
+    },
+    "support": [
+      {
+        "file": "src/routes/salesforce.routes.ts",
+        "startLine": 11,
+        "highlight": [
+          13,
+          14
+        ],
+        "note": "The order matters: input is checked before the limiter, so a typo doesn't use up a request.",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/routes/salesforce.routes.ts#L11-L16",
+        "code": "salesforceRouter.post(\n  \"/leads\",\n  SalesforceController.validateNewLead,\n  createLeadLimiter,\n  SalesforceController.createLead,\n);"
+      },
+      {
+        "file": "src/services/salesforce.service.ts",
+        "startLine": 182,
+        "highlight": [
+          189
+        ],
+        "note": "The daily count is read from Salesforce, so restarting the API doesn't reset it.",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/salesforce.service.ts#L182-L195",
+        "code": "const countDemoRequests = async (\n  since: Date,\n  exceptRequestId?: string,\n): Promise<Result<number, SalesforceError>> => {\n  const except = exceptRequestId\n    ? ` AND External_Id__c != '${exceptRequestId}'`\n    : \"\";\n  const soql = `SELECT COUNT() FROM Lead WHERE External_Id__c != null AND CreatedDate >= ${since.toISOString()}${except}`;\n  const result = await request<{ totalSize: number }>(\n    `/query?${new URLSearchParams({ q: soql })}`,\n  );\n\n  return mapResult(result, ({ totalSize }) => totalSize);\n};"
+      },
+      {
+        "file": "src/services/salesforce.service.ts",
+        "startLine": 112,
+        "highlight": [
+          145,
+          146
+        ],
+        "note": "Every Salesforce call goes through here. A 401 means the token expired: get a new one and retry once.",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/services/salesforce.service.ts#L112-L148",
+        "code": "const request = async <T>(\n  path: string,\n  init: {\n    method?: string;\n    headers?: Record<string, string>;\n    body?: string;\n  } = {},\n): Promise<Result<T, SalesforceError>> => {\n  for (let attempt = 1; ; attempt++) {\n    const current = await getSession();\n    if (!current.ok) return current;\n\n    const used = current.value;\n    const res = await fetchJson(\n      `${used.instanceUrl}/services/data/${config.apiVersion}${path}`,\n      {\n        ...init,\n        headers: {\n          ...init.headers,\n          Authorization: `Bearer ${used.accessToken}`,\n        },\n      },\n    );\n    if (!res.ok) return res;\n    if (res.value.ok) return { ok: true, value: res.value.body as T };\n\n    const detail = `${init.method ?? \"GET\"} ${path} failed (${res.value.status}): ${JSON.stringify(res.value.body)}`;\n\n    if (res.value.status !== 401)\n      return { ok: false, error: { kind: \"api\", detail } };\n\n    // Only drop the token that failed: a concurrent request may already\n    // have replaced it with a fresh one.\n    if (session === used) session = undefined;\n    if (attempt === 2) return { ok: false, error: { kind: \"auth\", detail } };\n  }\n};"
+      },
+      {
+        "file": "src/helpers/soql.helper.ts",
+        "startLine": 6,
+        "highlight": [
+          7
+        ],
+        "note": "Escapes search text so it can't change the query (SOQL injection).",
+        "url": "https://github.com/calvinvillariza/exercise-api/blob/c380015e627dfbb5c90d1c38a0a9fd9f589e7454/src/helpers/soql.helper.ts#L6-L7",
+        "code": "export const escapeSoqlLike = (value: string): string =>\n  value.replace(/[\\\\'%_]/g, (c) => `\\\\${c}`);"
       }
     ]
   }

@@ -17,6 +17,7 @@ const REPO_URL = "https://github.com/calvinvillariza/exercise-api";
 
 const CONTROLLER = "src/controllers/exercise.controller.ts";
 const NOTES = "src/services/note.service.ts";
+const SALESFORCE = "src/services/salesforce.service.ts";
 
 /**
  * Per exercise slug: the first entry is the main code, the rest support it.
@@ -277,6 +278,43 @@ const SNIPPETS = {
       extra: 2,
       key: ["const REDIRECT_URI", "const SECURE_COOKIES", "const JWKS"],
       note: "The settings behind the flow: where to return, cookie security, and the provider's public keys.",
+    },
+  ],
+  salesforce: [
+    {
+      file: SALESFORCE,
+      from: "  const upsertLead =",
+      to: "    );",
+      key: ["External_Id__c/", 'method: "PATCH"'],
+      note: "Upsert by request ID: creates the lead, or updates it if that ID was already saved. A retry can't duplicate it.",
+    },
+    {
+      file: "src/routes/salesforce.routes.ts",
+      from: "salesforceRouter.post(",
+      to: ");",
+      key: ["validateNewLead", "createLeadLimiter"],
+      note: "The order matters: input is checked before the limiter, so a typo doesn't use up a request.",
+    },
+    {
+      file: SALESFORCE,
+      from: "  const countDemoRequests =",
+      to: "  };",
+      key: ["SELECT COUNT()"],
+      note: "The daily count is read from Salesforce, so restarting the API doesn't reset it.",
+    },
+    {
+      file: SALESFORCE,
+      from: "  const request =",
+      to: "  };",
+      key: ["session === used", "attempt === 2"],
+      note: "Every Salesforce call goes through here. A 401 means the token expired: get a new one and retry once.",
+    },
+    {
+      file: "src/helpers/soql.helper.ts",
+      from: "export const escapeSoqlLike",
+      to: "  value.replace",
+      key: ["value.replace"],
+      note: "Escapes search text so it can't change the query (SOQL injection).",
     },
   ],
 };
