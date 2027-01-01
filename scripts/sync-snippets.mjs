@@ -18,6 +18,7 @@ const REPO_URL = "https://github.com/calvinvillariza/exercise-api";
 const CONTROLLER = "src/controllers/exercise.controller.ts";
 const NOTES = "src/services/note.service.ts";
 const SALESFORCE = "src/services/salesforce.service.ts";
+const APEX = "salesforce/force-app/main/default";
 
 /**
  * Per exercise slug: the first entry is the main code, the rest support it.
@@ -340,6 +341,20 @@ const SNIPPETS = {
       to: "};",
       key: ["version === startedAt"],
       note: "A list read before a change must not be cached after it, or everyone would see old data for 30 seconds.",
+    },
+    {
+      file: `${APEX}/triggers/LeadTrigger.trigger`,
+      from: "trigger LeadTrigger",
+      to: "}",
+      key: ["before insert"],
+      note: "This one runs inside Salesforce, not in our API. Salesforce calls it whenever leads are inserted, whoever inserts them.",
+    },
+    {
+      file: `${APEX}/classes/LeadRatingService.cls`,
+      from: "    public static void rateDemoRequests",
+      to: "    }",
+      key: ["FROM Lead", "lead.Rating = "],
+      note: "The rating rule, in Apex. One query covers the whole batch, because Salesforce allows only 100 queries per transaction.",
     },
     {
       file: "src/helpers/soql.helper.ts",
