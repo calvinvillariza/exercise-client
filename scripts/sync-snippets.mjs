@@ -87,7 +87,7 @@ const SNIPPETS = {
       from: "for (let i = 1;",
       to: "}",
       key: ["out.write"],
-      note: "Creates the ~97 MB test file. It handles backpressure by hand: wait for \"drain\" when the buffer is full.",
+      note: 'Creates the ~97 MB test file. It handles backpressure by hand: wait for "drain" when the buffer is full.',
     },
   ],
   caching: [
@@ -313,7 +313,11 @@ const SNIPPETS = {
       file: SALESFORCE,
       from: "  const deleteDemoRequests =",
       to: "  };",
-      key: ["External_Id__c != null", 'method: "DELETE"', "succeeded < ids.length"],
+      key: [
+        "External_Id__c != null",
+        'method: "DELETE"',
+        "succeeded < ids.length",
+      ],
       note: "The reset button. Deletes only leads that have a request ID, in batches, and stops if one can't be deleted.",
     },
     {
@@ -354,7 +358,9 @@ const sha = git("rev-parse", "HEAD").trim();
 
 const extract = (slug, { file, from, to, extra = 0, key, note }) => {
   const fail = (what) => {
-    throw new Error(`[${slug}] ${file}: ${what}. Update scripts/sync-snippets.mjs.`);
+    throw new Error(
+      `[${slug}] ${file}: ${what}. Update scripts/sync-snippets.mjs.`,
+    );
   };
   const lines = git("show", `${sha}:${file}`).split(/\r?\n/);
   const start = lines.findIndex((l) => l.startsWith(from));
@@ -367,7 +373,9 @@ const extract = (slug, { file, from, to, extra = 0, key, note }) => {
     ...picked.filter((l) => l.trim()).map((l) => l.search(/\S/)),
   );
   const highlight = key.flatMap((k) => {
-    const hits = picked.flatMap((l, i) => (l.includes(k) ? [start + i + 1] : []));
+    const hits = picked.flatMap((l, i) =>
+      l.includes(k) ? [start + i + 1] : [],
+    );
     if (!hits.length) fail(`nothing to highlight for "${k}"`);
     return hits;
   });
@@ -391,4 +399,6 @@ const result = Object.fromEntries(
 );
 
 fs.writeFileSync(outFile, `${JSON.stringify(result, null, 2)}\n`);
-console.log(`Wrote ${path.relative(root, outFile)} from exercise-api@${sha.slice(0, 7)}`);
+console.log(
+  `Wrote ${path.relative(root, outFile)} from exercise-api@${sha.slice(0, 7)}`,
+);
