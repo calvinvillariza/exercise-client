@@ -37,7 +37,7 @@ const limits = (visitor: number, daily: number) => ({
   visitor: { max: 5, remaining: visitor, resetsAt: null },
   daily: { max: 20, remaining: daily, resetsAt: "2026-12-31T00:00:00.000Z" },
 });
-const lead = { id: "1", name: "Ana Reyes", company: "Acme Corp", status: "Open" };
+const lead = { id: "1", name: "Ana Reyes", company: "Acme Corp", status: "Open", rating: "Hot" };
 
 let resetReply = reply(200, { deleted: 2, message: "Demo reset." });
 
@@ -86,6 +86,7 @@ describe("SalesforceView", () => {
     expect(w.get(".limits").text()).toContain("5 of 5 left this hour");
     expect(w.get(".limits").text()).toContain("20 of 20 left today");
     expect(w.get(".demo tbody").text()).toContain("Ana Reyes");
+    expect(w.get(".demo tbody .pill").text()).toBe("Hot");
   });
 
   it("explains Salesforce for developers", async () => {
