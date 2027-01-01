@@ -306,7 +306,7 @@ const SNIPPETS = {
       file: SALESFORCE,
       from: "  const request =",
       to: "  };",
-      key: ["session === used", "attempt === 2"],
+      key: ["dropSession(used)", "attempt === 2"],
       note: "Every Salesforce call goes through here. A 401 means the token expired: get a new one and retry once.",
     },
     {
@@ -315,6 +315,27 @@ const SNIPPETS = {
       to: "  };",
       key: ["External_Id__c != null", 'method: "DELETE"', "succeeded < ids.length"],
       note: "The reset button. Deletes only leads that have a request ID, in batches, and stops if one can't be deleted.",
+    },
+    {
+      file: "src/services/leadStream.service.ts",
+      from: '        stream.on("data"',
+      to: "        });",
+      key: ["config.onChange", "num_requested"],
+      note: "Live updates: Salesforce sends Lead changes over one long-lived gRPC stream. We ask for more events before running out.",
+    },
+    {
+      file: "src/services/leadWatch.service.ts",
+      from: "  const onChange =",
+      to: "  };",
+      key: ["LeadsCache.invalidate", "timer ??="],
+      note: "Passes changes on to open pages. A burst of changes becomes one message, so pages don't reload over and over.",
+    },
+    {
+      file: "src/leads-cache.ts",
+      from: "const load =",
+      to: "};",
+      key: ["version === startedAt"],
+      note: "A list read before a change must not be cached after it, or everyone would see old data for 30 seconds.",
     },
     {
       file: "src/helpers/soql.helper.ts",
