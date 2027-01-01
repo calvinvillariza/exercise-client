@@ -1,29 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Stone omega">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Omega with a lightning bolt">
   <defs>
-    <filter id="stone" filterUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" color-interpolation-filters="sRGB">
-      <!-- Chip the outline so it looks hand-cut. -->
-      <feTurbulence type="fractalNoise" baseFrequency="0.16" numOctaves="2" seed="3" result="chips" />
-      <feDisplacementMap in="SourceGraphic" in2="chips" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="shape" />
-      <!-- Height map = rounded edges (blurred shape) + rough surface (noise). -->
-      <feGaussianBlur in="shape" stdDeviation="1.5" result="bevel" />
-      <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="5" seed="8" />
-      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="rough" />
-      <feComposite in="bevel" in2="rough" operator="arithmetic" k2=".6" k3=".4" result="height" />
-      <feDiffuseLighting in="height" surfaceScale="6" diffuseConstant="1.25" lighting-color="#b4b6b8" result="lit">
-        <feDistantLight azimuth="235" elevation="50" />
-      </feDiffuseLighting>
-      <feComposite in="lit" in2="shape" operator="in" result="rock" />
-      <!-- Thin dark edge keeps it readable on light tabs. -->
-      <feMorphology in="shape" operator="dilate" radius=".8" />
-      <feColorMatrix type="matrix" values="0 0 0 0 .16  0 0 0 0 .17  0 0 0 0 .18  0 0 0 1 0" result="edge" />
-      <feMerge>
-        <feMergeNode in="edge" />
-        <feMergeNode in="rock" />
-      </feMerge>
-    </filter>
+    <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="62">
+      <stop offset="0" stop-color="#4384e0" />
+      <stop offset="1" stop-color="#2456ad" />
+    </linearGradient>
+    <linearGradient id="volt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".25" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#7fd4ff" />
+    </linearGradient>
   </defs>
-  <g filter="url(#stone)">
-    <path d="M21 57V46C13 42 10 35.500 10 28A22 18 0 0 1 54 28C54 35.500 51 42 43 46V57" fill="none" stroke="#999" stroke-width="16.500" />
-    <path d="M2 47H29.250V62H2zM34.750 47H62V62H34.750z" fill="#999" />
-  </g>
+  <!-- Dark core: keeps the pale bolt visible on light tabs. -->
+  <path d="M21 62V45A21 21 0 1 1 43 45V61.500H21z" fill="#0b1730" />
+  <!-- Omega: also the symbol for the ohm, hence the bolt through its gap. -->
+  <path d="M3 56.500H20.500V45.500A21.200 21.200 0 1 1 43.500 45.500V56.500H61" fill="none" stroke="url(#steel)" stroke-width="11" stroke-linejoin="miter" />
+  <path d="M37.500 11 21.500 33.500H30L27.500 60 42.500 27.500H34z" fill="url(#volt)" />
 </svg>
