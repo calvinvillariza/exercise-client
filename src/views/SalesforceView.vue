@@ -22,6 +22,8 @@ interface Lead {
   name: string;
   company: string;
   status: string;
+  /** Absent if the API is older than this page. */
+  rating?: string | null;
 }
 interface Failure {
   error?: string;
@@ -285,13 +287,17 @@ onMounted(load);
       <div v-if="leads.length" class="table-wrap">
         <table>
           <thead>
-            <tr><th>Name</th><th>Company</th><th>Status</th></tr>
+            <tr><th>Name</th><th>Company</th><th>Status</th><th>Rating</th></tr>
           </thead>
           <tbody>
             <tr v-for="lead in leads" :key="lead.id">
               <td>{{ lead.name }}</td>
               <td>{{ lead.company }}</td>
               <td>{{ lead.status }}</td>
+              <td>
+                <span v-if="lead.rating" class="pill" :class="lead.rating === 'Hot' ? 'bad' : 'info'">{{ lead.rating }}</span>
+                <span v-else class="muted">–</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -304,6 +310,7 @@ onMounted(load);
         <li>Press "Send it again": the answer changes to <code>created: false</code> and the list doesn't grow. The request ID is what stops the duplicate.</li>
         <li>That makes retrying safe. After a timeout nobody knows whether the first try worked, so the form keeps the same ID until the server confirms.</li>
         <li>Open this page in two tabs and send a request in one. The other updates by itself: Salesforce tells the API, and the API tells every open page.</li>
+        <li>Send two requests with the same company. The first is rated Warm, the second Hot. Neither this page nor the API decides that: an Apex trigger does, inside Salesforce.</li>
         <li>Press Refresh twice: the second answer comes from the API's cache, which saves the daily Salesforce quota.</li>
         <li>The limits are enforced on the server. This page only displays them.</li>
         <li>Reset only deletes leads that have a request ID, so leads added directly in Salesforce are safe.</li>
