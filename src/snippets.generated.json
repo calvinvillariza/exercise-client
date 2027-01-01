@@ -3,10 +3,7 @@
     "main": {
       "file": "src/controllers/exercise.controller.ts",
       "startLine": 48,
-      "highlight": [
-        50,
-        56
-      ],
+      "highlight": [50, 56],
       "note": "Two sync lines, one timer and one promise. Where each callback is queued decides the order: 1, 4, 3, 2.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L48-L58",
       "code": "log(\"1\");\n\nsetTimeout(() => {\n  log(\"2\");\n  // Respond from the timer: it runs last, so all four steps are recorded.\n  res.status(200).json({ order });\n}, 0);\n\nPromise.resolve().then(() => log(\"3\"));\n\nlog(\"4\");"
@@ -15,9 +12,7 @@
       {
         "file": "src/controllers/exercise.controller.ts",
         "startLine": 42,
-        "highlight": [
-          45
-        ],
+        "highlight": [45],
         "note": "Records each step as it runs, so the response shows the order the server really saw.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L42-L46",
         "code": "const order: string[] = [];\nconst log = (step: string) => {\n  console.log(step);\n  order.push(step);\n};"
@@ -28,10 +23,7 @@
     "main": {
       "file": "src/controllers/exercise.controller.ts",
       "startLine": 99,
-      "highlight": [
-        104,
-        105
-      ],
+      "highlight": [104, 105],
       "note": "The loop never awaits, so Node's only JavaScript thread can't serve anyone else until it ends.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L99-L113",
       "code": "const getCpuHeavy = (req: Request, res: Response) => {\n  const limit = Number(req.query.limit) || 200000;\n\n  const start = Date.now();\n  const primes: number[] = [];\n  for (let i = 2; i <= limit; i++) {\n    if (isPrimeSync(i)) primes.push(i);\n  }\n  const durationMs = Date.now() - start;\n  const results = { limit, count: primes.length, durationMs };\n\n  console.log(results);\n\n  res.status(200).json(results);\n};"
@@ -40,9 +32,7 @@
       {
         "file": "src/controllers/exercise.controller.ts",
         "startLine": 67,
-        "highlight": [
-          69
-        ],
+        "highlight": [69],
         "note": "Slow on purpose: it tries every divisor up to n instead of stopping at √n.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L67-L73",
         "code": "const isPrimeSync = (n: number): boolean => {\n  if (n < 2) return false;\n  for (let i = 2; i < n; i++) {\n    if (n % i === 0) return false;\n  }\n  return true;\n};"
@@ -50,9 +40,7 @@
       {
         "file": "src/app.ts",
         "startLine": 27,
-        "highlight": [
-          28
-        ],
+        "highlight": [28],
         "note": "The heartbeat in the demo. It does almost no work, yet it stalls while the loop above runs.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/app.ts#L27-L29",
         "code": "app.get(\"/healthz\", (req, res) => {\n  res.status(200).json({ status: \"ok\", uptime: process.uptime() });\n});"
@@ -63,9 +51,7 @@
     "main": {
       "file": "src/controllers/exercise.controller.ts",
       "startLine": 173,
-      "highlight": [
-        186
-      ],
+      "highlight": [186],
       "note": "pipe() moves the file in small chunks and pauses reading when the writer falls behind.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L173-L188",
       "code": "const copyStreamed = (\n  inputPath: string,\n  outputPath: string,\n): Promise<number> => {\n  return new Promise((resolve, reject) => {\n    const start = Date.now();\n    const readStream = fs.createReadStream(inputPath);\n    const writeStream = fs.createWriteStream(outputPath);\n\n    readStream.on(\"error\", reject);\n    writeStream.on(\"error\", reject);\n    writeStream.on(\"finish\", () => resolve(Date.now() - start));\n\n    readStream.pipe(writeStream);\n  });\n};"
@@ -74,10 +60,7 @@
       {
         "file": "src/controllers/exercise.controller.ts",
         "startLine": 151,
-        "highlight": [
-          153,
-          154
-        ],
+        "highlight": [153, 154],
         "note": "The version it is compared with: whole file in memory, and the thread is blocked throughout.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L151-L156",
         "code": "const copyBuffered = (inputPath: string, outputPath: string): number => {\n  const start = Date.now();\n  const data = fs.readFileSync(inputPath);\n  fs.writeFileSync(outputPath, data);\n  return Date.now() - start;\n};"
@@ -85,9 +68,7 @@
       {
         "file": "scripts/generate-big-file.mjs",
         "startLine": 30,
-        "highlight": [
-          33
-        ],
+        "highlight": [33],
         "note": "Creates the ~97 MB test file. It handles backpressure by hand: wait for \"drain\" when the buffer is full.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/scripts/generate-big-file.mjs#L30-L34",
         "code": "for (let i = 1; i <= LINES; i++) {\n  const line = `${i},user-${i}@example.com,${new Date().toISOString()},some sample payload data for line ${i}\\n`;\n  // Respect backpressure so we don't buffer the whole file in memory.\n  if (!out.write(line)) await once(out, \"drain\");\n}"
@@ -98,11 +79,7 @@
     "main": {
       "file": "src/controllers/exercise.controller.ts",
       "startLine": 246,
-      "highlight": [
-        251,
-        258,
-        264
-      ],
+      "highlight": [251, 258, 264],
       "note": "Cache-aside: check the cache, go to the DB only on a miss, then store the answer for 30 seconds.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L246-L273",
       "code": "const getProduct = async (req: Request, res: Response) => {\n  const id = +req.params.id;\n  const start = Date.now();\n  const cache_key = `product_${id}`;\n\n  const cached = cache.get(cache_key);\n\n  if (cached) {\n    console.log(`[CACHE HIT]  product ${id} served in ${Date.now() - start}ms`);\n    return res.json({ source: \"cache\", ...cached });\n  }\n\n  const product = await Inflight.coalesce(cache_key, () =>\n    DB_Product.getProductById(id),\n  );\n\n  if (!product) return res.status(404).json({ error: \"not found\" });\n\n  cache.set(cache_key, product, 30_000);\n  console.log(\n    `[CACHE MISS] product ${id} fetched from DB in ${Date.now() - start}ms, now cached`,\n  );\n\n  return res.status(200).json({\n    source: \"db\",\n    ...product,\n  });\n};"
@@ -111,10 +88,7 @@
       {
         "file": "src/in-flight.ts",
         "startLine": 14,
-        "highlight": [
-          16,
-          23
-        ],
+        "highlight": [16, 23],
         "note": "Coalescing: requests that miss at the same moment share one DB call.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/in-flight.ts#L14-L26",
         "code": "const coalesce = async <T>(key: string, fn: () => Promise<T>): Promise<T> => {\n  if (inFlight.has(key)) {\n    return inFlight.get(key) as Promise<T>;\n  }\n\n  const promise = fn().finally(() => {\n    inFlight.delete(key);\n  });\n\n  inFlight.set(key, promise);\n\n  return promise;\n};"
@@ -122,10 +96,7 @@
       {
         "file": "src/cache.ts",
         "startLine": 5,
-        "highlight": [
-          9,
-          19
-        ],
+        "highlight": [9, 19],
         "note": "The cache itself: a Map whose entries expire. Expired entries are removed when read.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/cache.ts#L5-L24",
         "code": "const get = (key: string) => {\n  const entry = store.get(key);\n\n  if (!entry) return undefined;\n  if (Date.now() > entry.expiresAt) {\n    store.delete(key);\n\n    return undefined;\n  }\n\n  return entry.value;\n};\n\nconst set = <T>(key: string, value: T, ttlMs: number) => {\n  store.set(key, { value, expiresAt: Date.now() + ttlMs });\n};\n\nconst invalidate = (key: string) => {\n  store.delete(key);\n};"
@@ -133,9 +104,7 @@
       {
         "file": "src/controllers/exercise.controller.ts",
         "startLine": 288,
-        "highlight": [
-          292
-        ],
+        "highlight": [292],
         "note": "A write deletes the cached copy, so the next read is fresh.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L288-L297",
         "code": "const updateProduct = async (req: Request, res: Response) => {\n  const id = +req.params.id;\n  const updated = await DB_Product.updateDirectly(id, req.body);\n\n  cache.invalidate(`product_${id}`);\n\n  console.log(`[WRITE] product ${id} updated via the app's API`);\n\n  res.status(200).json(updated);\n};"
@@ -146,13 +115,7 @@
     "main": {
       "file": "src/controllers/exercise.controller.ts",
       "startLine": 126,
-      "highlight": [
-        129,
-        130,
-        132,
-        133,
-        135
-      ],
+      "highlight": [129, 130, 132, 133, 135],
       "note": "Every outcome becomes a Result value. Nothing is thrown.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L126-L136",
       "code": "const genericConstrain = (req: Request, res: Response) => {\n  const n = Number(req.query.input);\n\n  const result: Result<number, string> = isNaN(n)\n    ? { ok: false, error: `\"${req.query.input}\" is not a number` }\n    : n < 0 || n > 150\n      ? { ok: false, error: `${n} is not a plausible age` }\n      : { ok: true, value: n };\n\n  return res.status(200).json(mapResult(result, (value) => ({ input: value })));\n};"
@@ -169,9 +132,7 @@
       {
         "file": "src/helpers/result.helper.ts",
         "startLine": 3,
-        "highlight": [
-          7
-        ],
+        "highlight": [7],
         "note": "Transforms a success and passes an error through unchanged.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/helpers/result.helper.ts#L3-L10",
         "code": "export const mapResult = <T, U, E>(\n  result: Result<T, E>,\n  fn: (value: T) => U,\n): Result<U, E> => {\n  if (!result.ok) return result;\n\n  return { ok: true, value: fn(result.value) };\n};"
@@ -182,11 +143,7 @@
     "main": {
       "file": "src/controllers/exercise.controller.ts",
       "startLine": 345,
-      "highlight": [
-        346,
-        349,
-        353
-      ],
+      "highlight": [346, 349, 353],
       "note": "Checking status narrows the type, so trackingNumber is only usable in the shipped branch.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L345-L355",
       "code": "switch (order.status) {\n  case \"pending\":\n    message = `Order #${order.id} has not shipped yet — no label to print.`;\n    break;\n  case \"shipped\":\n    /** Inside this branch, TS KNOWS order.trackingNumber is a real string.\n     * No `!`, no optional chaining, no runtime risk — just a normal property.\n     */\n    message = `Shipping label for order #${order.id}: tracking ${order.trackingNumber.toUpperCase()}`;\n    break;\n}"
@@ -195,9 +152,7 @@
       {
         "file": "src/types/order.ts",
         "startLine": 1,
-        "highlight": [
-          3
-        ],
+        "highlight": [3],
         "note": "The union that makes the narrowing possible.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/types/order.ts#L1-L3",
         "code": "type Order =\n  | { status: \"pending\"; id: number }\n  | { status: \"shipped\"; id: number; trackingNumber: string };"
@@ -205,9 +160,7 @@
       {
         "file": "src/interfaces/IOrder.ts",
         "startLine": 1,
-        "highlight": [
-          4
-        ],
+        "highlight": [4],
         "note": "The weaker alternative: trackingNumber may be missing in every state.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/interfaces/IOrder.ts#L1-L5",
         "code": "export interface IOrder {\n  id: number;\n  status: \"pending\" | \"shipped\";\n  trackingNumber?: string;\n}"
@@ -218,10 +171,7 @@
     "main": {
       "file": "src/websocket.ts",
       "startLine": 36,
-      "highlight": [
-        37,
-        47
-      ],
+      "highlight": [37, 47],
       "note": "Each client gets its own listener, which forwards every price update to its socket.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/websocket.ts#L36-L47",
       "code": "const handler = (data: PriceUpdate) => {\n  if (ws.readyState === WebSocket.OPEN) {\n    ws.send(\n      JSON.stringify({\n        ...data,\n        clientId: id,\n      }),\n    );\n  }\n};\n\neventEmitter.on(\"update\", handler);"
@@ -230,9 +180,7 @@
       {
         "file": "src/websocket.ts",
         "startLine": 18,
-        "highlight": [
-          19
-        ],
+        "highlight": [19],
         "note": "The source of the stream: one timer emits a new price every 500 ms.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/websocket.ts#L18-L20",
         "code": "const broadcastInterval = setInterval(() => {\n  eventEmitter.emit(\"update\", { price: Math.random() * 100, ts: Date.now() });\n}, 500);"
@@ -240,9 +188,7 @@
       {
         "file": "src/websocket.ts",
         "startLine": 81,
-        "highlight": [
-          84
-        ],
+        "highlight": [84],
         "note": "Cleanup. Without this off(), every closed tab would leave a listener behind and leak memory.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/websocket.ts#L81-L90",
         "code": "ws.on(\"close\", () => {\n  noteService.clients.delete(ws);\n  LeadWatch.remove(ws);\n  eventEmitter.off(\"update\", handler);\n  eventEmitter.off(\"message\", noteService.handleSave);\n\n  console.log(\n    `[DISCONNECT] client #${id} - listener count is now: ${eventEmitter.listenerCount(\"update\")}`,\n  );\n});"
@@ -250,9 +196,7 @@
       {
         "file": "src/server.ts",
         "startLine": 22,
-        "highlight": [
-          22
-        ],
+        "highlight": [22],
         "note": "Attaches the WebSocket server to the same port as the HTTP API.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/server.ts#L22-L29",
         "code": "const wss = new WebSocket.Server({ server });\nconst eventEmitter = new EventEmitter();\n\nconst { stop: stopWebSocket } = WebSocketModule.runWebSocket(\n  wss,\n  eventEmitter,\n  PORT,\n);"
@@ -263,10 +207,7 @@
     "main": {
       "file": "src/services/note.service.ts",
       "startLine": 42,
-      "highlight": [
-        46,
-        48
-      ],
+      "highlight": [46, 48],
       "note": "Optimistic concurrency: a save based on an old version is refused, and the newer text is sent back.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/note.service.ts#L42-L61",
       "code": "const current = notes.get(noteId);\nconst currentVersion = current ? current.serverVersion : 0;\n\n// --- Optimistic concurrency check ---\nif (currentVersion !== baseVersion) {\n  const response = {\n    type: \"conflict\",\n    idempotencyKey,\n    noteId,\n    serverVersion: currentVersion,\n    serverTitle: current ? current.title : \"\",\n    serverContent: current ? current.content : \"\",\n    serverUpdatedAt: current ? current.updatedAt : Date.now(),\n  };\n\n  idempotencyCache.set(idempotencyKey, response); // cache the conflict too — a retry of the SAME attempt should get the SAME answer\n  send(ws, response);\n\n  return;\n}"
@@ -275,9 +216,7 @@
       {
         "file": "src/services/note.service.ts",
         "startLine": 37,
-        "highlight": [
-          38
-        ],
+        "highlight": [38],
         "note": "Runs before the version check. A retried save gets its original answer instead of saving twice.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/note.service.ts#L37-L40",
         "code": "if (idempotencyCache.has(idempotencyKey)) {\n  send(ws, idempotencyCache.get(idempotencyKey));\n  return;\n}"
@@ -285,9 +224,7 @@
       {
         "file": "src/services/note.service.ts",
         "startLine": 78,
-        "highlight": [
-          78
-        ],
+        "highlight": [78],
         "note": "An accepted save raises the version, which is what makes older edits detectable.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/note.service.ts#L78-L81",
         "code": "const newVersion = currentVersion + 1;\nconst updatedAt = Date.now();\n\nnotes.set(noteId, { title, content, serverVersion: newVersion, updatedAt });"
@@ -295,9 +232,7 @@
       {
         "file": "src/services/note.service.ts",
         "startLine": 103,
-        "highlight": [
-          104
-        ],
+        "highlight": [104],
         "note": "Tells everyone except the author about the change.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/note.service.ts#L103-L107",
         "code": "for (const client of clients) {\n  if (client !== ws && client.readyState === client.OPEN) {\n    send(client, broadcast);\n  }\n}"
@@ -305,9 +240,7 @@
       {
         "file": "src/websocket.ts",
         "startLine": 60,
-        "highlight": [
-          61
-        ],
+        "highlight": [61],
         "note": "Routes each incoming WebSocket message to the matching handler.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/websocket.ts#L60-L78",
         "code": "if (msg.type === \"save\") {\n  noteService.handleSave(ws, msg);\n} else if (msg.type === \"watch-leads\") {\n  LeadWatch.add(ws);\n} else if (msg.type === \"list\") {\n  noteService.handleList(ws);\n} else if (msg.type === \"delete\") {\n  noteService.handleDelete(ws, msg);\n} else if (msg.type === \"get\") {\n  const note = noteService._getNote(msg.noteId);\n\n  ws.send(\n    JSON.stringify(\n      note\n        ? { type: \"note\", id: msg.noteId, ...note }\n        : { type: \"not-found\", id: msg.noteId },\n    ),\n  );\n}"
@@ -318,11 +251,7 @@
     "main": {
       "file": "src/controllers/exercise.controller.ts",
       "startLine": 376,
-      "highlight": [
-        380,
-        385,
-        397
-      ],
+      "highlight": [380, 385, 397],
       "note": "Starts the login: keep the secret verifier on the server and send only its hash (PKCE).",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L376-L404",
       "code": "const login = async (req: Request, res: Response) => {\n  const state = LoginService.base64Url(crypto.randomBytes(16));\n  const nonce = LoginService.base64Url(crypto.randomBytes(16));\n  const codeVerifier = LoginService.base64Url(crypto.randomBytes(32));\n  const codeChallenge = crypto\n    .createHash(\"sha256\")\n    .update(codeVerifier)\n    .digest(\"base64url\");\n\n  LoginService.pendingLogins.set(state, {\n    codeVerifier,\n    nonce,\n    createdAt: Date.now(),\n  });\n\n  const authUrl = new URL(`${LoginService.IDP_ISSUER}/authorize`);\n\n  authUrl.searchParams.set(\"client_id\", LoginService.CLIENT_ID);\n  authUrl.searchParams.set(\"redirect_uri\", LoginService.REDIRECT_URI);\n  authUrl.searchParams.set(\"state\", state);\n  authUrl.searchParams.set(\"nonce\", nonce);\n  authUrl.searchParams.set(\"code_challenge\", codeChallenge);\n  authUrl.searchParams.set(\"code_challenge_method\", \"S256\");\n  authUrl.searchParams.set(\"scope\", \"openid profile\");\n\n  console.log(`[SP] Redirect to IdP for login. state=${state}`);\n\n  res.redirect(authUrl.toString());\n};"
@@ -331,9 +260,7 @@
       {
         "file": "src/controllers/exercise.controller.ts",
         "startLine": 425,
-        "highlight": [
-          433
-        ],
+        "highlight": [433],
         "note": "In the callback, trades the one-time code for tokens and proves we started this login.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L425-L435",
         "code": "const tokenRes = await fetch(`${LoginService.IDP_BASE_URL}/token`, {\n  method: \"POST\",\n  headers: { \"content-type\": \"application/x-www-form-urlencoded\" },\n  body: new URLSearchParams({\n    grant_type: \"authorization_code\",\n    code: code as string,\n    redirect_uri: LoginService.REDIRECT_URI,\n    client_id: LoginService.CLIENT_ID,\n    code_verifier: pending.codeVerifier, // proves WE started this flow\n  }),\n});"
@@ -341,9 +268,7 @@
       {
         "file": "external/idp-server.js",
         "startLine": 189,
-        "highlight": [
-          194
-        ],
+        "highlight": [194],
         "note": "The identity provider's side: hash the verifier and compare it with the challenge from step one.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/external/idp-server.js#L189-L200",
         "code": "const computedChallenge = crypto\n  .createHash(\"sha256\")\n  .update(code_verifier)\n  .digest(\"base64url\");\n\nif (computedChallenge !== stored.codeChallenge) {\n  console.log(\"[IDP PKCE verification FAILED - rejecting token exchange\");\n  return res.status(400).json({\n    error: \"invalid_grant\",\n    detail: \"PKCE verification failed\",\n  });\n}"
@@ -351,10 +276,7 @@
       {
         "file": "src/controllers/exercise.controller.ts",
         "startLine": 447,
-        "highlight": [
-          449,
-          456
-        ],
+        "highlight": [449, 456],
         "note": "Checks the ID token's signature, issuer, audience and nonce before trusting it.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L447-L460",
         "code": "const { payload: idTokenClaims } = await jwtVerify(\n  tokens.id_token,\n  LoginService.JWKS,\n  {\n    issuer: LoginService.IDP_ISSUER,\n    audience: LoginService.CLIENT_ID,\n  },\n);\n\nif (idTokenClaims.nonce !== pending.nonce) {\n  return res\n    .status(400)\n    .send(\"Nonce mismatch - possible replay attack. Rejecting lgoin.\");\n}"
@@ -362,10 +284,7 @@
       {
         "file": "src/controllers/exercise.controller.ts",
         "startLine": 479,
-        "highlight": [
-          480,
-          482
-        ],
+        "highlight": [480, 482],
         "note": "The browser gets only a session id, in a cookie that page scripts can't read.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/controllers/exercise.controller.ts#L479-L483",
         "code": "res.cookie(\"session_id\", sessionId, {\n  httpOnly: true,\n  sameSite: \"lax\",\n  secure: LoginService.SECURE_COOKIES,\n});"
@@ -373,11 +292,7 @@
       {
         "file": "src/services/login.service.ts",
         "startLine": 13,
-        "highlight": [
-          13,
-          16,
-          18
-        ],
+        "highlight": [13, 16, 18],
         "note": "The settings behind the flow: where to return, cookie security, and the provider's public keys.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/login.service.ts#L13-L20",
         "code": "const REDIRECT_URI = `${PUBLIC_URL}/api/exercise/callback`;\nconst RESOURCE_API = RESOURCE_API_URL;\n/** Over https (a real deployment) the session cookie must be Secure. */\nconst SECURE_COOKIES = PUBLIC_URL.startsWith(\"https://\");\n\nconst JWKS = createRemoteJWKSet(\n  new URL(`${IDP_BASE_URL}/.well-known/jwks.json`),\n);"
@@ -388,10 +303,7 @@
     "main": {
       "file": "src/services/salesforce.service.ts",
       "startLine": 223,
-      "highlight": [
-        225,
-        227
-      ],
+      "highlight": [225, 227],
       "note": "Upsert by request ID: creates the lead, or updates it if that ID was already saved. A retry can't duplicate it.",
       "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/salesforce.service.ts#L223-L240",
       "code": "const upsertLead = (lead: NewLead) =>\n  request<{ created: boolean }>(\n    `/sobjects/Lead/External_Id__c/${lead.requestId}`,\n    {\n      method: \"PATCH\",\n      headers: {\n        \"Content-Type\": \"application/json\",\n        // Duplicate rules compare names, so two visitors called \"Sam Lee\"\n        // could be refused. Our requestId already handles real duplicates.\n        \"Sforce-Duplicate-Rule-Header\": \"allowSave=true\",\n      },\n      body: JSON.stringify({\n        FirstName: lead.firstName || null,\n        LastName: lead.lastName,\n        Company: lead.company,\n      }),\n    },\n  );"
@@ -400,10 +312,7 @@
       {
         "file": "src/routes/salesforce.routes.ts",
         "startLine": 15,
-        "highlight": [
-          17,
-          18
-        ],
+        "highlight": [17, 18],
         "note": "The order matters: input is checked before the limiter, so a typo doesn't use up a request.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/routes/salesforce.routes.ts#L15-L20",
         "code": "salesforceRouter.post(\n  \"/leads\",\n  SalesforceController.validateNewLead,\n  createLeadLimiter,\n  SalesforceController.createLead,\n);"
@@ -411,9 +320,7 @@
       {
         "file": "src/services/salesforce.service.ts",
         "startLine": 205,
-        "highlight": [
-          212
-        ],
+        "highlight": [212],
         "note": "The daily count is read from Salesforce, so restarting the API doesn't reset it.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/salesforce.service.ts#L205-L218",
         "code": "const countDemoRequests = async (\n  since: Date,\n  exceptRequestId?: string,\n): Promise<Result<number, SalesforceError>> => {\n  const except = exceptRequestId\n    ? ` AND External_Id__c != '${exceptRequestId}'`\n    : \"\";\n  const soql = `SELECT COUNT() FROM Lead WHERE External_Id__c != null AND CreatedDate >= ${since.toISOString()}${except}`;\n  const result = await request<{ totalSize: number }>(\n    `/query?${new URLSearchParams({ q: soql })}`,\n  );\n\n  return mapResult(result, ({ totalSize }) => totalSize);\n};"
@@ -421,10 +328,7 @@
       {
         "file": "src/services/salesforce.service.ts",
         "startLine": 136,
-        "highlight": [
-          167,
-          168
-        ],
+        "highlight": [167, 168],
         "note": "Every Salesforce call goes through here. A 401 means the token expired: get a new one and retry once.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/salesforce.service.ts#L136-L170",
         "code": "const request = async <T>(\n  path: string,\n  init: {\n    method?: string;\n    headers?: Record<string, string>;\n    body?: string;\n  } = {},\n): Promise<Result<T, SalesforceError>> => {\n  for (let attempt = 1; ; attempt++) {\n    const current = await getSession();\n    if (!current.ok) return current;\n\n    const used = current.value;\n    const res = await fetchJson(\n      `${used.instanceUrl}/services/data/${config.apiVersion}${path}`,\n      {\n        ...init,\n        headers: {\n          ...init.headers,\n          Authorization: `Bearer ${used.accessToken}`,\n        },\n      },\n    );\n    if (!res.ok) return res;\n    if (res.value.ok) return { ok: true, value: res.value.body as T };\n\n    const detail = `${init.method ?? \"GET\"} ${path} failed (${res.value.status}): ${JSON.stringify(res.value.body)}`;\n\n    if (res.value.status !== 401)\n      return { ok: false, error: { kind: \"api\", detail } };\n\n    dropSession(used);\n    if (attempt === 2) return { ok: false, error: { kind: \"auth\", detail } };\n  }\n};"
@@ -432,11 +336,7 @@
       {
         "file": "src/services/salesforce.service.ts",
         "startLine": 245,
-        "highlight": [
-          248,
-          263,
-          271
-        ],
+        "highlight": [248, 263, 271],
         "note": "The reset button. Deletes only leads that have a request ID, in batches, and stops if one can't be deleted.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/salesforce.service.ts#L245-L275",
         "code": "const deleteDemoRequests = async (): Promise<\n  Result<{ deleted: number; complete: boolean }, SalesforceError>\n> => {\n  const soql = `SELECT Id FROM Lead WHERE External_Id__c != null LIMIT ${DELETE_BATCH}`;\n  let deleted = 0;\n\n  for (let batch = 0; batch < MAX_DELETE_BATCHES; batch++) {\n    const found = await request<{ records: { Id: string }[] }>(\n      `/query?${new URLSearchParams({ q: soql })}`,\n    );\n    if (!found.ok) return found;\n\n    const ids = found.value.records.map((r) => r.Id);\n    if (ids.length === 0)\n      return { ok: true, value: { deleted, complete: true } };\n\n    const result = await request<{ success: boolean }[]>(\n      `/composite/sobjects?ids=${ids.join(\",\")}&allOrNone=false`,\n      { method: \"DELETE\" },\n    );\n    if (!result.ok) return result;\n\n    const succeeded = result.value.filter((r) => r.success).length;\n    deleted += succeeded;\n\n    // The next query would return the same failed leads again, so stop.\n    if (succeeded < ids.length) break;\n  }\n\n  return { ok: true, value: { deleted, complete: false } };\n};"
@@ -444,11 +344,7 @@
       {
         "file": "src/services/leadStream.service.ts",
         "startLine": 184,
-        "highlight": [
-          187,
-          189,
-          192
-        ],
+        "highlight": [187, 189, 192],
         "note": "Live updates: Salesforce sends Lead changes over one long-lived gRPC stream. We ask for more events before running out.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/leadStream.service.ts#L184-L194",
         "code": "stream.on(\"data\", (response: FetchResponse) => {\n  heard();\n  for (const { event } of response.events)\n    if (event) void readChange(event, metadata).then(config.onChange);\n\n  if (response.pending_num_requested < LOW_WATER)\n    stream.write({\n      topic_name: TOPIC,\n      num_requested: BATCH - response.pending_num_requested,\n    });\n});"
@@ -456,10 +352,7 @@
       {
         "file": "src/services/leadWatch.service.ts",
         "startLine": 39,
-        "highlight": [
-          40,
-          42
-        ],
+        "highlight": [40, 42],
         "note": "Passes changes on to open pages. A burst of changes becomes one message, so pages don't reload over and over.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/services/leadWatch.service.ts#L39-L47",
         "code": "const onChange = (change: LeadChange) => {\n  LeadsCache.invalidate();\n  changes.add(change);\n  timer ??= setTimeout(\n    flush,\n    Math.max(SETTLE_MS, lastSentAt + minGapMs - Date.now()),\n  );\n  timer.unref();\n};"
@@ -467,9 +360,7 @@
       {
         "file": "src/leads-cache.ts",
         "startLine": 26,
-        "highlight": [
-          34
-        ],
+        "highlight": [34],
         "note": "A list read before a change must not be cached after it, or everyone would see old data for 30 seconds.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/leads-cache.ts#L26-L37",
         "code": "const load = async <T, E>(\n  key: keyof typeof KEYS,\n  fn: () => Promise<Result<T, E>>,\n): Promise<Result<T, E>> => {\n  const startedAt = version;\n  // The version is part of the key: don't join a read from before a change.\n  const result = await Inflight.coalesce(`${KEYS[key]}:v${startedAt}`, fn);\n\n  if (result.ok && version === startedAt)\n    cache.set(KEYS[key], result.value, TTL_MS);\n  return result;\n};"
@@ -477,9 +368,7 @@
       {
         "file": "salesforce/force-app/main/default/triggers/LeadTrigger.trigger",
         "startLine": 3,
-        "highlight": [
-          3
-        ],
+        "highlight": [3],
         "note": "This one runs inside Salesforce, not in our API. Salesforce calls it whenever leads are inserted, whoever inserts them.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/salesforce/force-app/main/default/triggers/LeadTrigger.trigger#L3-L5",
         "code": "trigger LeadTrigger on Lead (before insert) {\n    LeadRatingService.rateDemoRequests(Trigger.new);\n}"
@@ -487,10 +376,7 @@
       {
         "file": "salesforce/force-app/main/default/classes/LeadRatingService.cls",
         "startLine": 6,
-        "highlight": [
-          26,
-          38
-        ],
+        "highlight": [26, 38],
         "note": "The rating rule, in Apex. One query covers the whole batch, because Salesforce allows only 100 queries per transaction.",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/salesforce/force-app/main/default/classes/LeadRatingService.cls#L6-L40",
         "code": "public static void rateDemoRequests(List<Lead> newLeads) {\n    List<Lead> toRate = new List<Lead>();\n    Set<String> companies = new Set<String>();\n\n    for (Lead lead : newLeads) {\n        if (lead.External_Id__c == null || lead.Rating != null || lead.Company == null) {\n            continue;\n        }\n        toRate.add(lead);\n        companies.add(lead.Company);\n    }\n    if (toRate.isEmpty()) {\n        return;\n    }\n\n    // One query for the whole batch, never one per lead: Salesforce passes\n    // up to 200 leads at once and allows 100 queries per transaction.\n    Set<String> knownCompanies = new Set<String>();\n    for (AggregateResult row : [\n        SELECT Company company\n        FROM Lead\n        WHERE Company IN :companies\n        GROUP BY Company\n    ]) {\n        knownCompanies.add(key((String) row.get('company')));\n    }\n\n    for (Lead lead : toRate) {\n        // add() is false if the company was already there, so a second lead\n        // from the same company in this same batch is Hot too.\n        Boolean isNewCompany = knownCompanies.add(key(lead.Company));\n        // No update needed: a \"before\" trigger's changes are saved with the lead.\n        lead.Rating = isNewCompany ? 'Warm' : 'Hot';\n    }\n}"
@@ -498,9 +384,7 @@
       {
         "file": "src/helpers/soql.helper.ts",
         "startLine": 6,
-        "highlight": [
-          7
-        ],
+        "highlight": [7],
         "note": "Escapes search text so it can't change the query (SOQL injection).",
         "url": "https://github.com/calvinvillariza/exercise-api/blob/25a77fc90a12830620fa362755182da85982d0e4/src/helpers/soql.helper.ts#L6-L7",
         "code": "export const escapeSoqlLike = (value: string): string =>\n  value.replace(/[\\\\'%_]/g, (c) => `\\\\${c}`);"
