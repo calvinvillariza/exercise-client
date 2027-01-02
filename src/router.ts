@@ -20,6 +20,13 @@ export const router = createRouter({
       component: e.view,
       meta: { title: e.title },
     })),
+    // Private, so it isn't linked anywhere. exercise-api checks the access code.
+    {
+      path: "/dashboard",
+      name: "dashboard",
+      component: () => import("./views/DashboardView.vue"),
+      meta: { title: "Dashboard" },
+    },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
   // "Get in touch" is an in-page #contact link; scroll to it smoothly.
@@ -32,7 +39,7 @@ export const router = createRouter({
 // Pages that talk to exercise-api: hold navigation until the API is awake,
 // so they don't load (and fail) while Render's free tier is spinning it up.
 // If it never answers, navigate anyway and let the page show its error.
-const API_PAGES = new Set<string>(["lab", ...exercises.map((e) => e.slug)]);
+const API_PAGES = new Set<string>(["lab", "dashboard", ...exercises.map((e) => e.slug)]);
 
 router.beforeEach(async (to) => {
   if (API_PAGES.has(String(to.name))) await ensureApiAwake();
