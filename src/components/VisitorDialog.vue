@@ -54,14 +54,13 @@ onBeforeUnmount(() => observer?.disconnect());
 
   <dialog ref="dialog" class="visitor" aria-labelledby="visitor-title" aria-describedby="visitor-intro">
     <form @submit.prevent="submit">
-      <!-- Takes the first focus, so phones don't open the keyboard at once. -->
-      <h2 id="visitor-title" tabindex="-1" autofocus>Thanks for reading! 👋</h2>
+      <h2 id="visitor-title">Thanks for reading! 👋</h2>
       <p id="visitor-intro">
         I'd love to know who stopped by. This is optional, and you can skip it.
       </p>
 
       <label for="visitor-name">Name</label>
-      <input id="visitor-name" v-model="form.name" required maxlength="80" pattern=".*\S.*" title="Please enter your name" autocomplete="name" />
+      <input id="visitor-name" v-model="form.name" autofocus required maxlength="80" pattern=".*\S.*" title="Please enter your name" autocomplete="name" />
 
       <label for="visitor-company">Company</label>
       <input id="visitor-company" v-model="form.company" required maxlength="100" pattern=".*\S.*" title="Please enter your company" autocomplete="organization" />
@@ -74,8 +73,8 @@ onBeforeUnmount(() => observer?.disconnect());
         <p>
           I use these details purely for my own professional purposes: to know
           who is interested in my work and, if you leave an email, to contact
-          you about it. No marketing, and I never sell them or show them on
-          this site.
+          you about it. No marketing, and I never sell them or show them
+          publicly.
         </p>
         <p>
           What you enter is stored with the date in my private Salesforce
@@ -122,9 +121,6 @@ form {
 }
 h2 {
   margin: 0 0 6px;
-}
-h2:focus-visible {
-  box-shadow: none;
 }
 p {
   margin: 0;

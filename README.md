@@ -4,7 +4,9 @@ A Vue 3 + TypeScript portfolio site. The home page (`/`) is an About me page wit
 
 All personal content on the portfolio page (name, tagline, about text, skills, projects, links, optional avatar) lives in [src/profile.ts](src/profile.ts). Edit that file, not the layout.
 
-**Visitor dialog.** Readers who reach the end of the home page are asked, once per browser, for their name, company and optional email ([VisitorDialog.vue](src/components/VisitorDialog.vue)). It can be skipped. [useVisitorOutbox.ts](src/composables/useVisitorOutbox.ts) sends the answer in the background, because the API may be asleep, and tries again on the next visit if that fails. The details go to a private Salesforce object and are only viewed inside Salesforce. To see the dialog again, delete `portfolio-visitor-seen` from the browser's local storage.
+**Visitor dialog.** Readers who reach the end of the home page are asked, once per browser, for their name, company and optional email ([VisitorDialog.vue](src/components/VisitorDialog.vue)). It can be skipped. [useVisitorOutbox.ts](src/composables/useVisitorOutbox.ts) sends the answer in the background, because the API may be asleep, and tries again on the next visit if that fails. The details go to a private Salesforce object. To see the dialog again, delete `portfolio-visitor-seen` from the browser's local storage.
+
+**Private dashboard.** `/dashboard` ([DashboardView.vue](src/views/DashboardView.vue)) shows those visitors. It isn't in the menu and asks for an access code on every visit. exercise-api checks the code and sends no data without it, so never put the code in this repo or in a `VITE_*` variable: both are public. Setup is described in exercise-api's `docs/salesforce.md`.
 
 | Page | Route | Exercise |
 | --- | --- | --- |
