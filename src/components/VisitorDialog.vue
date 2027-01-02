@@ -52,7 +52,12 @@ onBeforeUnmount(() => observer?.disconnect());
 <template>
   <div ref="pageEnd" class="page-end" aria-hidden="true" />
 
-  <dialog ref="dialog" class="visitor" aria-labelledby="visitor-title" aria-describedby="visitor-intro">
+  <dialog
+    ref="dialog"
+    class="visitor"
+    aria-labelledby="visitor-title"
+    aria-describedby="visitor-intro"
+  >
     <form @submit.prevent="submit">
       <h2 id="visitor-title">Thanks for reading! 👋</h2>
       <p id="visitor-intro">
@@ -60,13 +65,38 @@ onBeforeUnmount(() => observer?.disconnect());
       </p>
 
       <label for="visitor-name">Name</label>
-      <input id="visitor-name" v-model="form.name" autofocus required maxlength="80" pattern=".*\S.*" title="Please enter your name" autocomplete="name" />
+      <input
+        id="visitor-name"
+        v-model="form.name"
+        autofocus
+        required
+        maxlength="80"
+        pattern=".*\S.*"
+        title="Please enter your name"
+        autocomplete="name"
+      />
 
       <label for="visitor-company">Company</label>
-      <input id="visitor-company" v-model="form.company" required maxlength="100" pattern=".*\S.*" title="Please enter your company" autocomplete="organization" />
+      <input
+        id="visitor-company"
+        v-model="form.company"
+        required
+        maxlength="100"
+        pattern=".*\S.*"
+        title="Please enter your company"
+        autocomplete="organization"
+      />
 
       <label for="visitor-email">Email <small>(optional)</small></label>
-      <input id="visitor-email" v-model="form.email" type="email" maxlength="80" :pattern="EMAIL" title="Like name@example.com" autocomplete="email" />
+      <input
+        id="visitor-email"
+        v-model="form.email"
+        type="email"
+        maxlength="80"
+        :pattern="EMAIL"
+        title="Like name@example.com"
+        autocomplete="email"
+      />
 
       <div class="privacy">
         <strong>🔒 Privacy disclaimer</strong>
@@ -82,13 +112,16 @@ onBeforeUnmount(() => observer?.disconnect());
           waits in your browser.
           <template v-if="profile.email">
             To have it deleted sooner, email
-            <a :href="`mailto:${profile.email}`">{{ profile.email }}</a>.
+            <a :href="`mailto:${profile.email}`">{{ profile.email }}</a
+            >.
           </template>
         </p>
       </div>
 
       <div class="actions">
-        <button type="button" class="ghost" @click="dialog?.close()">Skip</button>
+        <button type="button" class="ghost" @click="dialog?.close()">
+          Skip
+        </button>
         <button type="submit">Send</button>
       </div>
     </form>

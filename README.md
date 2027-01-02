@@ -8,22 +8,22 @@ All personal content on the portfolio page (name, tagline, about text, skills, p
 
 **Private dashboard.** `/dashboard` ([DashboardView.vue](src/views/DashboardView.vue)) shows those visitors. It isn't in the menu and asks for an access code on every visit. exercise-api checks the code and sends no data without it, so never put the code in this repo or in a `VITE_*` variable: both are public. Setup is described in exercise-api's `docs/salesforce.md`.
 
-| Page | Route | Exercise |
-| --- | --- | --- |
-| Event Loop | `/event-loop` | sync vs. microtask vs. timer ordering |
-| CPU Blocking | `/cpu-blocking` | a live `/healthz` heartbeat chart that stalls while `cpu-heavy` runs |
-| File I/O | `/file-io` | buffered vs. streamed copy |
-| Caching & Coalescing | `/caching` | cache-aside, request coalescing, invalidation, live TTL view |
-| Result Type | `/result-type` | `Result<T, E>` validation |
-| Discriminated Union | `/discriminated-union` | `Order` narrowing, plus what happens when runtime data breaks the type |
-| WebSocket Stream | `/websocket-stream` | live price broadcast and listener cleanup |
-| Collaborative Notes | `/collab-notes` | optimistic concurrency and conflict resolution (details below) |
-| SSO / OIDC | `/sso-oidc` | authorization code + PKCE flow |
-| Salesforce Leads | `/salesforce` | creating Leads with safe retries, visible limits, a reset button, and live updates when a Lead changes in Salesforce |
+| Page                 | Route                  | Exercise                                                                                                             |
+| -------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Event Loop           | `/event-loop`          | sync vs. microtask vs. timer ordering                                                                                |
+| CPU Blocking         | `/cpu-blocking`        | a live `/healthz` heartbeat chart that stalls while `cpu-heavy` runs                                                 |
+| File I/O             | `/file-io`             | buffered vs. streamed copy                                                                                           |
+| Caching & Coalescing | `/caching`             | cache-aside, request coalescing, invalidation, live TTL view                                                         |
+| Result Type          | `/result-type`         | `Result<T, E>` validation                                                                                            |
+| Discriminated Union  | `/discriminated-union` | `Order` narrowing, plus what happens when runtime data breaks the type                                               |
+| WebSocket Stream     | `/websocket-stream`    | live price broadcast and listener cleanup                                                                            |
+| Collaborative Notes  | `/collab-notes`        | optimistic concurrency and conflict resolution (details below)                                                       |
+| SSO / OIDC           | `/sso-oidc`            | authorization code + PKCE flow                                                                                       |
+| Salesforce Leads     | `/salesforce`          | creating Leads with safe retries, visible limits, a reset button, and live updates when a Lead changes in Salesforce |
 
-The exercise list ([src/exercises.ts](src/exercises.ts)) drives the menu, the Home cards, and the routes, so adding a page means adding one entry and one view in `src/views/`. Every page uses the [ExercisePage](src/components/ExercisePage.vue) layout: *What is it?*, *Try it*, *Code that makes it work*, *What to notice*.
+The exercise list ([src/exercises.ts](src/exercises.ts)) drives the menu, the Home cards, and the routes, so adding a page means adding one entry and one view in `src/views/`. Every page uses the [ExercisePage](src/components/ExercisePage.vue) layout: _What is it?_, _Try it_, _Code that makes it work_, _What to notice_.
 
-**Code sections.** *Code that makes it work* shows each topic's main code, then the supporting code with the file it comes from. The snippets are extracted from the committed exercise-api source, not typed by hand. After changing the API, commit and push it, then run `npm run sync:snippets` here (it expects `../exercise-api`) and commit the updated [src/snippets.generated.json](src/snippets.generated.json). To choose what is shown, edit [scripts/sync-snippets.mjs](scripts/sync-snippets.mjs).
+**Code sections.** _Code that makes it work_ shows each topic's main code, then the supporting code with the file it comes from. The snippets are extracted from the committed exercise-api source, not typed by hand. After changing the API, commit and push it, then run `npm run sync:snippets` here (it expects `../exercise-api`) and commit the updated [src/snippets.generated.json](src/snippets.generated.json). To choose what is shown, edit [scripts/sync-snippets.mjs](scripts/sync-snippets.mjs).
 
 **API location.** In development the client calls `http://<page hostname>:8686` (your local exercise-api). Production builds (`npm run build`, and the Docker image) read [.env.production](.env.production), which points at the live API on Render (`https://exercise-api-latest.onrender.com`). Any `VITE_*` variable that isn't set is listed in an `[env]` warning in the browser console at startup, along with the default it uses. To point local dev at Render too, copy the values from [.env.example](.env.example) into `.env.development.local`, which git ignores. Render's free tier sleeps when idle, so the first request after a while can take about 20 s. The SSO demo also needs the mock IdP and resource API, which normally only run locally. Its Log in, View profile and Log out buttons work in `npm run dev`. In any other build they are disabled, with a note explaining why, unless `VITE_SSO_ENABLED=true` (set that only once the IdP is hosted; see exercise-api's README, "Configuration (env)").
 
@@ -75,8 +75,8 @@ The app will be available at http://localhost.
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors exercise-api's pipeline. It runs on every push and PR to `main`:
 
 - **test**: starts exercise-api's published image (`ghcr.io/calvinvillariza/exercise-api:latest`) as a service on `:8686` for the integration tests, then runs `npm test` and `npm run build` (type-check + build with `.env.production`).
-- **publish** *(Docker option only)*: builds the Dockerfile's `production` stage and pushes `ghcr.io/calvinvillariza/exercise-client:latest` and `:<commit-sha>`.
-- **deploy** *(Docker option only)*: calls the `RENDER_DEPLOY_HOOK_URL` repo secret so Render pulls the new image. It's skipped if the secret isn't set.
+- **publish** _(Docker option only)_: builds the Dockerfile's `production` stage and pushes `ghcr.io/calvinvillariza/exercise-client:latest` and `:<commit-sha>`.
+- **deploy** _(Docker option only)_: calls the `RENDER_DEPLOY_HOOK_URL` repo secret so Render pulls the new image. It's skipped if the secret isn't set.
 
 Either way, `VITE_*` values are built in from `.env.production`, so changing the API URL means a new build.
 
@@ -84,13 +84,13 @@ Either way, `VITE_*` values are built in from `.env.production`, so changing the
 
 Set the GitHub repository variable **`DEPLOY_TARGET`** (**Settings → Secrets and variables → Actions → Variables**):
 
-| | `docker` (default, or unset) | `static` |
-|---|---|---|
-| What runs | nginx container from GHCR | Render Static Site (CDN) |
-| Who builds | GitHub Actions (`publish` job) | Render, from [`render.yaml`](render.yaml) |
-| Deploy trigger | CI calls the deploy hook | Render auto-deploys once CI checks pass (`autoDeployTrigger: checksPass`) |
-| Free tier | Sleeps when idle (cold start) | Never sleeps |
-| Config | [`nginx.conf.template`](nginx.conf.template) | `routes` + `headers` in `render.yaml` (same rules) |
+|                | `docker` (default, or unset)                 | `static`                                                                  |
+| -------------- | -------------------------------------------- | ------------------------------------------------------------------------- |
+| What runs      | nginx container from GHCR                    | Render Static Site (CDN)                                                  |
+| Who builds     | GitHub Actions (`publish` job)               | Render, from [`render.yaml`](render.yaml)                                 |
+| Deploy trigger | CI calls the deploy hook                     | Render auto-deploys once CI checks pass (`autoDeployTrigger: checksPass`) |
+| Free tier      | Sleeps when idle (cold start)                | Never sleeps                                                              |
+| Config         | [`nginx.conf.template`](nginx.conf.template) | `routes` + `headers` in `render.yaml` (same rules)                        |
 
 Both serve the same build with the same SPA routing, `no-cache` `index.html`, long-cached hashed assets, and security headers.
 
