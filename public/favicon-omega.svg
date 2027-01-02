@@ -1,17 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Omega with a lightning bolt">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tilted omega with a lightning bolt">
   <defs>
     <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="62">
-      <stop offset="0" stop-color="#4384e0" />
-      <stop offset="1" stop-color="#2456ad" />
+      <stop offset="0" stop-color="#4d8fec" />
+      <stop offset="1" stop-color="#2659b3" />
     </linearGradient>
     <linearGradient id="volt" x1="0" y1="0" x2="0" y2="1">
       <stop offset=".25" stop-color="#ffffff" />
       <stop offset="1" stop-color="#7fd4ff" />
     </linearGradient>
+    <!-- Lean right, scaled to stay inside the 64x64 box. -->
+    <g id="omega" fill="none" stroke-width="11" stroke-linejoin="miter">
+      <path transform="rotate(10) scale(.9) translate(-32 -32)" d="M3 56.500H20.500V45.500A21.200 21.200 0 1 1 43.500 45.500V56.500H61" />
+    </g>
   </defs>
-  <!-- Dark core: keeps the pale bolt visible on light tabs. -->
-  <path d="M21 62V45A21 21 0 1 1 43 45V61.500H21z" fill="#0b1730" />
-  <!-- Omega: also the symbol for the ohm, hence the bolt through its gap. -->
-  <path d="M3 56.500H20.500V45.500A21.200 21.200 0 1 1 43.500 45.500V56.500H61" fill="none" stroke="url(#steel)" stroke-width="11" stroke-linejoin="miter" />
-  <path d="M37.500 11 21.500 33.500H30L27.500 60 42.500 27.500H34z" fill="url(#volt)" />
+  <g transform="translate(33.300 29.300)">
+    <!-- Side edge: the same shape stepped down-right, in a darker blue. -->
+    <g stroke="#173a7a">
+      <use href="#omega" x="3.000" y="2.400" />
+      <use href="#omega" x="2.812" y="2.250" />
+      <use href="#omega" x="2.625" y="2.100" />
+      <use href="#omega" x="2.438" y="1.950" />
+      <use href="#omega" x="2.250" y="1.800" />
+      <use href="#omega" x="2.062" y="1.650" />
+      <use href="#omega" x="1.875" y="1.500" />
+      <use href="#omega" x="1.688" y="1.350" />
+      <use href="#omega" x="1.500" y="1.200" />
+      <use href="#omega" x="1.312" y="1.050" />
+      <use href="#omega" x="1.125" y="0.900" />
+      <use href="#omega" x="0.938" y="0.750" />
+      <use href="#omega" x="0.750" y="0.600" />
+      <use href="#omega" x="0.562" y="0.450" />
+      <use href="#omega" x="0.375" y="0.300" />
+      <use href="#omega" x="0.188" y="0.150" />
+    </g>
+    <!-- Dark core: keeps the pale bolt visible on light tabs. -->
+    <path transform="rotate(10) scale(.9) translate(-32 -32)" d="M20.500 62V45A21 21 0 1 1 43.500 45V62z" fill="#0b1730" />
+    <use href="#omega" stroke="url(#steel)" />
+    <path transform="rotate(10) scale(.9) translate(-32 -32)" d="M37.500 11 21.500 33.500H30L27.500 60 42.500 27.500H34z" fill="url(#volt)" />
+  </g>
 </svg>

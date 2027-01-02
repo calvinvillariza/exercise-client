@@ -104,3 +104,16 @@ export const ensureApiAwake = (): Promise<boolean> => {
   });
   return pending;
 };
+
+/** Like ensureApiAwake(), but for background work: shows no banner. */
+export const waitForApiQuietly = async (): Promise<boolean> => {
+  const start = Date.now();
+  for (let attempt = 0; ; attempt++) {
+    if (await ping()) {
+      markApiAlive();
+      return true;
+    }
+    if (Date.now() - start >= MAX_WAIT_MS) return false;
+    await sleep(DELAYS_MS[Math.min(attempt, DELAYS_MS.length - 1)]);
+  }
+};

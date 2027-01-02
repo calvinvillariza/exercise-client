@@ -4,6 +4,8 @@ A Vue 3 + TypeScript portfolio site. The home page (`/`) is an About me page wit
 
 All personal content on the portfolio page (name, tagline, about text, skills, projects, links, optional avatar) lives in [src/profile.ts](src/profile.ts). Edit that file, not the layout.
 
+**Visitor dialog.** Readers who reach the end of the home page are asked, once per browser, for their name, company and optional email ([VisitorDialog.vue](src/components/VisitorDialog.vue)). It can be skipped. [useVisitorOutbox.ts](src/composables/useVisitorOutbox.ts) sends the answer in the background, because the API may be asleep, and tries again on the next visit if that fails. The details go to a private Salesforce object and are only viewed inside Salesforce. To see the dialog again, delete `portfolio-visitor-seen` from the browser's local storage.
+
 | Page | Route | Exercise |
 | --- | --- | --- |
 | Event Loop | `/event-loop` | sync vs. microtask vs. timer ordering |
