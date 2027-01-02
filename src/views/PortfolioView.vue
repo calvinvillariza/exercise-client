@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { profile } from "../profile";
 import { exercises } from "../exercises";
 import ExperienceTimeline from "../components/ExperienceTimeline.vue";
+import VisitorDialog from "../components/VisitorDialog.vue";
 
 // First + last name initials ("John Calvin Villariza" → "JV").
 const initials = computed(() => {
@@ -170,6 +171,9 @@ const year = new Date().getFullYear();
     <footer class="footer">
       © {{ year }} {{ profile.name }} · Built with Vue 3, TypeScript & Vite
     </footer>
+
+    <!-- Opens when the reader gets this far -->
+    <VisitorDialog />
   </div>
 </template>
 
